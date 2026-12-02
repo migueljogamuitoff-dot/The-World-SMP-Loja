@@ -356,7 +356,8 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
     })
     .catch(() => {
       document.body.classList.remove('auth-pending');
-      error.textContent = 'Não foi possível conectar ao servidor de login. A loja está em modo de preparação.';
+      gate.remove();
+      document.body.style.overflow = '';
     });
 
   document.getElementById('continueStore').addEventListener('click', () => {
