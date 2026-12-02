@@ -16,6 +16,9 @@ const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
 const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || (APP_URL ? APP_URL + '/auth/google/callback' : '');
+const ELY_CLIENT_ID = process.env.ELY_CLIENT_ID || '';
+const ELY_CLIENT_SECRET = process.env.ELY_CLIENT_SECRET || '';
+const ELY_CALLBACK_URL = process.env.ELY_CALLBACK_URL || (APP_URL ? APP_URL + '/auth/ely/callback' : '');
 const isProduction = process.env.NODE_ENV === 'production';
 const google = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
 
@@ -43,6 +46,18 @@ const safeEqual = (a, b) => {
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 };
 const googleConfigured = () => Boolean(APP_URL && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL);
+const elyConfigured = () => Boolean(APP_URL && ELY_CLIENT_ID && ELY_CLIENT_SECRET && ELY_CALLBACK_URL);
+
+function completeLogin(req, res, user) {
+  req.session.regenerate(err => {
+    if (err) return res.status(500).send('Erro ao iniciar sua sessão. Tente novamente.');
+    req.session.user = user;
+    req.session.save(saveError => {
+      if (saveError) return res.status(500).send('Erro ao salvar sua sessão. Tente novamente.');
+      res.redirect('/');
+    });
+  });
+}
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'the-world-smp-auth' }));
 app.get('/api/me', (req, res) => res.json({
@@ -52,7 +67,7 @@ app.get('/api/me', (req, res) => res.json({
 }));
 
 app.get('/auth/google', authLimiter, (req, res) => {
-  if (!googleConfigured()) return res.status(503).send(configPage());
+  if (!googleConfigured()) return res.status(503).send(configPage('Google'));
   const state = randomToken();
   const nonce = randomToken();
   req.session.oauthState = state;
@@ -76,9 +91,9 @@ app.get('/auth/google/callback', authLimiter, async (req, res) => {
   delete req.session.oauthState;
   delete req.session.oauthNonce;
   if (!safeEqual(req.query.state, expectedState) || typeof req.query.code !== 'string') {
-    return res.status(400).send('Solicitação de login inválida ou expirada. Volte à loja e tente novamente.');
+    return res.status(400).send('Solicitação de login Google inválida ou expirada. Volte à loja e tente novamente.');
   }
-  if (!googleConfigured()) return res.status(503).send(configPage());
+  if (!googleConfigured()) return res.status(503).send(configPage('Google'));
   try {
     const { tokens } = await google.getToken({ code: req.query.code, redirect_uri: GOOGLE_CALLBACK_URL });
     if (!tokens.id_token) throw new Error('Google did not return an ID token');
@@ -87,21 +102,13 @@ app.get('/auth/google/callback', authLimiter, async (req, res) => {
     if (!claims?.sub || !claims.nonce || !safeEqual(claims.nonce, expectedNonce) || !claims.email_verified) {
       return res.status(401).send('Não foi possível validar sua conta Google. Tente novamente.');
     }
-    const user = {
+    completeLogin(req, res, {
       provider: 'Google',
       id: String(claims.sub),
       name: String(claims.name || claims.email || 'Aventureiro').slice(0, 100),
       email: String(claims.email || '').slice(0, 200),
       minecraftGamertag: null,
       gamertagVerified: false
-    };
-    req.session.regenerate(err => {
-      if (err) return res.status(500).send('Erro ao iniciar sua sessão. Tente novamente.');
-      req.session.user = user;
-      req.session.save(saveError => {
-        if (saveError) return res.status(500).send('Erro ao salvar sua sessão. Tente novamente.');
-        res.redirect('/');
-      });
     });
   } catch (error) {
     console.error('Google authentication failed:', error.message);
@@ -109,14 +116,79 @@ app.get('/auth/google/callback', authLimiter, async (req, res) => {
   }
 });
 
+app.get('/auth/ely', authLimiter, (req, res) => {
+  if (!elyConfigured()) return res.status(503).send(configPage('Ely.by'));
+  const state = randomToken();
+  req.session.elyOAuthState = state;
+  const params = new URLSearchParams({
+    client_id: ELY_CLIENT_ID,
+    redirect_uri: ELY_CALLBACK_URL,
+    response_type: 'code',
+    scope: 'account_info account_email',
+    state,
+    prompt: 'select_account'
+  });
+  req.session.save(err => {
+    if (err) return res.status(500).send('Não foi possível iniciar sua sessão. Tente novamente.');
+    res.redirect('https://account.ely.by/oauth2/v1?' + params.toString());
+  });
+});
+
+app.get('/auth/ely/callback', authLimiter, async (req, res) => {
+  const expectedState = req.session.elyOAuthState;
+  delete req.session.elyOAuthState;
+  if (req.query.error) return res.status(401).send('O login Ely.by foi cancelado ou recusado. Volte à loja e tente novamente.');
+  if (!safeEqual(req.query.state, expectedState) || typeof req.query.code !== 'string') {
+    return res.status(400).send('Solicitação de login Ely.by inválida ou expirada. Volte à loja e tente novamente.');
+  }
+  if (!elyConfigured()) return res.status(503).send(configPage('Ely.by'));
+  try {
+    const tokenResponse = await fetch('https://account.ely.by/api/oauth2/v1/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+      body: new URLSearchParams({
+        client_id: ELY_CLIENT_ID,
+        client_secret: ELY_CLIENT_SECRET,
+        redirect_uri: ELY_CALLBACK_URL,
+        grant_type: 'authorization_code',
+        code: req.query.code
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const tokens = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokens.access_token) throw new Error(tokens.error_description || 'Ely.by token exchange failed');
+    const infoResponse = await fetch('https://account.ely.by/api/account/v1/info', {
+      headers: { 'Authorization': 'Bearer ' + tokens.access_token, 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(15000)
+    });
+    const account = await infoResponse.json();
+    if (!infoResponse.ok || !account.id || !account.username || !account.uuid) throw new Error('Ely.by account information could not be verified');
+    completeLogin(req, res, {
+      provider: 'Ely.by',
+      id: String(account.id),
+      uuid: String(account.uuid),
+      name: String(account.username).slice(0, 100),
+      email: String(account.email || '').slice(0, 200),
+      minecraftGamertag: String(account.username).slice(0, 16),
+      gamertagVerified: true
+    });
+  } catch (error) {
+    console.error('Ely.by authentication failed:', error.message);
+    res.status(401).send('Não foi possível validar sua conta Ely.by. Volte à loja e tente novamente.');
+  }
+});
+
 app.post('/api/profile', authLimiter, (req, res) => {
-  if (!req.session.user) return res.status(401).json({ error: 'Entre com Google primeiro.' });
+  if (!req.session.user) return res.status(401).json({ error: 'Entre com Google ou Ely.by primeiro.' });
   const gamertag = typeof req.body?.minecraftGamertag === 'string' ? req.body.minecraftGamertag.trim() : '';
   if (gamertag.length < 3 || gamertag.length > 16 || !/^[A-Za-z0-9_ ]+$/.test(gamertag)) {
     return res.status(400).json({ error: 'Digite um gamertag Minecraft válido (3 a 16 caracteres; letras, números, espaços ou _).' });
   }
+  if (req.session.user.provider === 'Ely.by' && gamertag.toLowerCase() !== String(req.session.user.name).toLowerCase()) {
+    return res.status(400).json({ error: 'O nome precisa corresponder ao perfil autenticado pela Ely.by.' });
+  }
   req.session.user.minecraftGamertag = gamertag;
-  req.session.user.gamertagVerified = false;
+  if (req.session.user.provider !== 'Ely.by') req.session.user.gamertagVerified = false;
   req.session.save(err => {
     if (err) return res.status(500).json({ error: 'Não foi possível salvar seu cadastro. Tente novamente.' });
     res.json({ ok: true, user: req.session.user });
@@ -130,8 +202,8 @@ app.post('/auth/logout', (req, res) => {
   });
 });
 
-function configPage() {
-  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Login em configuração</title><body style="margin:0;background:#17120f;color:#f5ead5;font:22px monospace;display:grid;min-height:100vh;place-items:center;text-align:center"><main style="max-width:600px;padding:28px"><h1 style="color:#ffe3a0">LOGIN GOOGLE EM CONFIGURAÇÃO</h1><p>O servidor ainda precisa das credenciais Google nas variáveis privadas do Railway.</p><a style="color:#ffe3a0" href="/">Voltar para a loja</a></main></body></html>`;
+function configPage(provider) {
+  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Login em configuração</title><body style="margin:0;background:#17120f;color:#f5ead5;font:22px monospace;display:grid;min-height:100vh;place-items:center;text-align:center"><main style="max-width:600px;padding:28px"><h1 style="color:#ffe3a0">LOGIN ${provider.toUpperCase()} EM CONFIGURAÇÃO</h1><p>O servidor ainda precisa das credenciais privadas de ${provider} nas variáveis do Railway.</p><a style="color:#ffe3a0" href="/">Voltar para a loja</a></main></body></html>`;
 }
 app.use(express.static(__dirname, { index: 'index.html', extensions: ['html'] }));
 app.use((req, res) => res.status(404).send('Página não encontrada.'));
