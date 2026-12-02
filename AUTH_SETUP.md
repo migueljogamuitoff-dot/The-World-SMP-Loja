@@ -1,54 +1,37 @@
-# The World SMP — configuração de login
+# The World SMP — configuração de login Google
 
-## O que foi preparado
+## Variáveis privadas no Railway
 
-- Backend Node.js/Express para hospedar a loja e as rotas de autenticação.
-- Login OAuth no servidor para Microsoft e Ely.by.
-- Sessão em cookie HttpOnly, SameSite=Lax e Secure em produção.
-- Verificação de state contra CSRF, limitação de tentativas e cabeçalhos de segurança.
-- O site não recebe nem armazena a senha do jogador ou os tokens OAuth.
-- O login Microsoft confirma uma conta Microsoft; **não comprova propriedade de Minecraft**.
-- O login Ely.by confirma uma conta Ely.by; **não é um login Microsoft/Mojang**.
+Configure no serviço `the-world-smp-auth`:
 
-## Deploy no Railway
+- `APP_URL=https://the-world-smp-auth-production.up.railway.app`
+- `GOOGLE_CLIENT_ID`: ID do cliente OAuth criado no Google Cloud.
+- `GOOGLE_CLIENT_SECRET`: chave secreta do cliente OAuth. Nunca coloque no GitHub ou em chats.
+- `GOOGLE_CALLBACK_URL=https://the-world-smp-auth-production.up.railway.app/auth/google/callback`
+- `SESSION_SECRET`: chave aleatória com pelo menos 32 caracteres.
+- `NODE_ENV=production`
 
-1. Conecte o repositório `migueljogamuitoff-dot/The-World-SMP-Loja` a um serviço Railway.
-2. O comando de início é `npm start`; o Railway fornece a variável `PORT`.
-3. Gere um domínio público HTTPS para o serviço.
-4. Cadastre as variáveis abaixo no painel Railway (não no GitHub):
-   - `APP_URL`: domínio público HTTPS, sem barra no final.
-   - `SESSION_SECRET`: string aleatória com pelo menos 32 caracteres.
-   - `MICROSOFT_CLIENT_ID` e `MICROSOFT_CLIENT_SECRET`.
-   - `ELYBY_CLIENT_ID` e `ELYBY_CLIENT_SECRET`.
-   - `MICROSOFT_TENANT_ID=common`.
-   - `NODE_ENV=production`.
-5. Faça o redeploy depois de preencher as variáveis.
+No Google Cloud Console, o tipo de cliente deve ser **Aplicativo da Web** e o URI de redirecionamento autorizado deve ser exatamente:
 
-## URLs de retorno OAuth
+`https://the-world-smp-auth-production.up.railway.app/auth/google/callback`
 
-Substitua o domínio pelo domínio HTTPS efetivamente gerado no Railway e cadastre exatamente:
+O fluxo solicita somente `openid email profile`, verifica state e nonce e valida o token de identidade recebido do Google.
 
-- Microsoft: `https://SEU-DOMINIO/auth/microsoft/callback`
-- Ely.by: `https://SEU-DOMINIO/auth/elyby/callback`
+## Cadastro Minecraft
 
-O mesmo endereço deve ser usado no `APP_URL`.
+Depois do login Google, a loja exige o gamertag Minecraft e o associa à sessão autenticada. **O texto digitado não prova propriedade da conta Minecraft.** A verificação de propriedade e o armazenamento durável do perfil ainda precisam ser implementados antes de vender ou entregar VIP automaticamente.
 
-## Microsoft
+## Estado de produção — atenção
 
-Crie um App Registration no Microsoft Entra admin center / Azure portal. Configure a plataforma Web e o redirect URI acima. Gere um client secret e guarde o valor diretamente nas variáveis do Railway. Não cole o secret em chats, no GitHub ou no código.
+O servidor ainda usa o armazenamento de sessão padrão em memória do Express. As sessões podem desaparecer quando o serviço reiniciar ou for implantado novamente. Antes de abrir a loja ao público, configure um armazenamento persistente de sessão e uma base de dados durável para usuários, gamertags, pedidos e entregas.
 
-O fluxo usa MSAL Node e solicita somente `openid profile email`. O login Microsoft sozinho não confirma que a conta possui Minecraft Java/Bedrock. Para validar propriedade do jogo e vincular benefícios do servidor, será necessário implementar separadamente o fluxo Xbox Live/XSTS/Minecraft Services, com consentimento e escopos adequados.
+Também faltam a verificação real de propriedade da conta Minecraft, integração com webhook Kiwify e integração autorizada com o servidor Minecraft. Os checkouts permanecem desativados. Não prometa entrega automática nem considere a loja pronta para vendas até concluir e testar essas etapas.
 
-## Ely.by
+## Endpoints
 
-Crie uma aplicação OAuth no painel de desenvolvedor Ely.by. Configure o redirect URI acima e a permissão `account_info`. Guarde Client ID e Client Secret nas variáveis do Railway. A integração consulta o perfil em `https://account.ely.by/api/account/v1/info`.
-
-## Testes
-
-- Saúde do serviço: `GET /health`
-- Sessão atual: `GET /api/me`
-- Início Microsoft: `GET /auth/microsoft`
-- Início Ely.by: `GET /auth/elyby`
-- Sair: `POST /auth/logout`
-
-O serviço não deve ser considerado pronto para vendas/entrega automática de ranks até que o domínio, as credenciais, os callbacks e a identidade Minecraft sejam configurados e testados. O armazenamento de sessão padrão do Express é em memória; antes de escalar para múltiplas réplicas, configure um armazenamento de sessão persistente compatível.
+- `GET /health` — saúde do serviço.
+- `GET /api/me` — estado da sessão.
+- `GET /auth/google` — início do login Google.
+- `GET /auth/google/callback` — retorno OAuth Google.
+- `POST /api/profile` — cadastro do gamertag após login.
+- `POST /auth/logout` — sair.
