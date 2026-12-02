@@ -141,14 +141,14 @@ app.get('/auth/:provider/callback', authLimiter, async (req, res) => {
         redirectUri: callback('microsoft')
       });
       const claims = result.idTokenClaims || {};
-      if (!claims.oid || !claims.tid || !claims.nonce || !safeEqual(claims.nonce, req.session.oauthNonce)) {
+      if (!claims.sub || !claims.nonce || !safeEqual(claims.nonce, req.session.oauthNonce)) {
         delete req.session.oauthNonce;
         return res.status(401).send('Não foi possível validar a identidade Microsoft. Tente novamente.');
       }
       delete req.session.oauthNonce;
       user = {
         provider: 'Microsoft',
-        id: String(claims.oid),
+        id: String(claims.sub),
         name: String(claims.name || claims.preferred_username || 'Jogador Microsoft').slice(0, 100),
         username: String(claims.preferred_username || claims.email || '').slice(0, 150)
       };
