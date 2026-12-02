@@ -6,6 +6,14 @@
 <meta name="theme-color" content="#101b18">
 <meta name="description" content="Loja oficial The World SMP. Escolha VIP, SuperVIP ou Passe Premium e prepare-se para sua próxima aventura.">
 <title>The World SMP | Loja Oficial</title>
+<script>
+// O login e a sessão ficam no Railway. Encaminha o domínio estático do Render
+// para a mesma origem do servidor, evitando chamadas de sessão entre domínios.
+if (window.location.hostname === 'the-world-smp-loja.onrender.com') {
+  window.location.replace('https://the-world-smp-auth-production.up.railway.app' + window.location.pathname + window.location.search + window.location.hash);
+}
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -368,9 +376,9 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       }
     })
     .catch(() => {
+      // Mantém a tela de login visível; nunca libera a loja por falha na sessão.
       document.body.classList.remove('auth-pending');
-      gate.remove();
-      document.body.style.overflow = '';
+      error.textContent = 'Não foi possível conectar ao login. Verifique a conexão e atualize a página.';
     });
 
   document.getElementById('minecraftProfileForm').addEventListener('submit', async event => {
