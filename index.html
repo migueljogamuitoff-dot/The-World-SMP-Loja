@@ -317,9 +317,10 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       <div class="auth-kicker">✦ Reino The World SMP ✦</div>
       <div id="authLogin">
         <h1 class="pixel">ENTRE NO REINO</h1>
-        <p>Entre com sua conta Google para acessar a loja oficial do The World SMP.</p>
+        <p>Escolha entrar com sua conta Google ou Ely.by para acessar a loja oficial do The World SMP.</p>
         <div class="auth-actions">
           <button class="auth-provider" id="googleLogin">ENTRAR COM GOOGLE</button>
+          <button class="auth-provider ely" id="elyLogin">ENTRAR COM ELY.BY</button>
         </div>
         <p class="auth-error" id="authError" role="status" aria-live="polite"></p>
         <div class="auth-warning"><strong>Importante:</strong> depois do login, informe seu nome de jogador Minecraft. Digitar o gamertag não comprova que a conta pertence a você; a verificação será necessária antes de liberar compras.</div>
@@ -352,6 +353,12 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
     window.location.href = '/auth/google';
   });
 
+  document.getElementById('elyLogin').addEventListener('click', e => {
+    e.currentTarget.disabled = true;
+    error.textContent = 'Abrindo o login seguro da Ely.by...';
+    window.location.href = '/auth/ely';
+  });
+
   fetch('/api/me', {credentials:'same-origin', headers:{'Accept':'application/json'}})
     .then(response => {
       if (!response.ok) throw new Error('Não foi possível verificar a sessão.');
@@ -364,7 +371,7 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
         document.getElementById('authWelcome').style.display = 'block';
         document.getElementById('welcomeName').textContent = 'Que bom ter você aqui, ' + (data.user.name || 'aventureiro') + '!';
         document.getElementById('accountProvider').textContent = 'Conta: ' + data.user.provider;
-        document.getElementById('accountName').textContent = 'E-mail: ' + (data.user.email || '');
+        document.getElementById('accountName').textContent = data.user.email ? 'E-mail: ' + data.user.email : (data.user.uuid ? 'UUID: ' + data.user.uuid : 'Conta autenticada');
         const profileForm = document.getElementById('minecraftProfileForm');
         const continueButton = document.getElementById('continueStore');
         if (data.profileComplete && data.user.minecraftGamertag) {
