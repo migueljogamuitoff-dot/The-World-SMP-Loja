@@ -97,7 +97,75 @@ footer p{margin:8px 0;font-size:19px}
 @media(max-width:560px){.nav{min-height:66px}.brand{font-size:9px;gap:8px}.brand-icon{width:30px;height:30px;font-size:15px}.navlinks{gap:12px;font-size:17px}.navlinks a:nth-child(2){display:none}.nav-cta{font-size:8px;padding:9px}.hero{padding:53px 0 45px;min-height:0}.hero-copy p{font-size:24px}h1{font-size:37px}.scene{height:245px}.section{padding:55px 0}.section-head{margin-bottom:28px}.section-head p{font-size:21px}.pixel{letter-spacing:-.06em}.btn{font-size:9px}.final-cta{padding:32px 15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
 </style>
-</head>
+
+<style>
+/* THE WORLD SMP — medieval kingdom skin */
+:root{--bg:#17120f;--bg2:#211914;--panel:#2b211a;--panel2:#38291e;--grass:#806044;--grass2:#d5ad69;--gold:#e7b84f;--gold2:#ffe3a0;--wood:#76502f;--dirt:#35251d;--ink:#f5ead5;--muted:#c8b79e;--line:#705235}
+body{background:radial-gradient(ellipse at 50% -10%,#5b3924 0,transparent 42%),linear-gradient(180deg,#17120f,#211812 55%,#120e0c);color:var(--ink)}
+body:before{opacity:.10;background-image:linear-gradient(90deg,#d4b47c 1px,transparent 1px),linear-gradient(#d4b47c 1px,transparent 1px)}
+.topbar{background:#17120fee;border-bottom:4px solid #76502f}
+.brand{color:#ffe3a0}.brand-icon{background:linear-gradient(#8e8a63 0 28%,#8a542e 28% 100%);border-color:#e0c48a}
+.navlinks a:hover{color:#ffe3a0}
+.kicker,.eyebrow,.plan-type{color:#d5ad69}
+h1{color:#fff0d0;text-shadow:4px 4px 0 #593b27,7px 7px 0 #0009}
+h1 span{color:#f0c66d}
+.btn,.nav-cta{background:linear-gradient(135deg,#ffe3a0,#c58b38);color:#352313;box-shadow:inset -4px -4px 0 #8f5e2a,inset 4px 4px 0 #fff1c8,5px 5px 0 #0008}
+.btn.secondary{background:#d7c4a0;color:#33251b;box-shadow:inset -4px -4px 0 #9c8058,inset 4px 4px 0 #fff0d0,5px 5px 0 #0008}
+.hero-copy p,.section-head p{color:#d2c1a6}
+.hero-note{color:#c4a77c}
+.scene{height:380px;background:linear-gradient(#18283b 0 65%,#30251e 65% 100%);border:7px solid #a47a48;box-shadow:9px 9px 0 #0009,inset 0 0 0 5px #38271c}
+.scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,#ffe6a7 0 3px,transparent 4px),radial-gradient(circle at 17% 17%,#ffe6a7 0 2px,transparent 3px),radial-gradient(circle at 38% 12%,#ffe6a7 0 2px,transparent 3px),radial-gradient(circle at 60% 25%,#ffe6a7 0 2px,transparent 3px),radial-gradient(circle at 90% 43%,#ffe6a7 0 2px,transparent 3px);opacity:.9}
+.scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:repeating-linear-gradient(90deg,#483124 0 32px,#38261e 32px 64px);border-top:9px solid #997044}
+.scene .sun{width:45px;height:45px;right:52px;top:35px;background:#f4d98c;box-shadow:0 0 0 9px #f4d98c22}
+.scene .cloud{opacity:.18}
+.scene .mountain{border-bottom-color:#35404a}
+.scene .mountain.two{border-bottom-color:#293540}
+.scene .tree{display:none}
+.scene .ground{display:none}
+.scene .path{display:none}
+.scene .block-cube{display:none}
+.scene .scene-label{z-index:5;bottom:12px;left:12px;background:#211710ed;border:2px solid #d7ad67;color:#ffe8b5;font-family:'Press Start 2P';font-size:8px;line-height:1.8;padding:10px}
+.castle{position:absolute;z-index:2;bottom:57px;left:50%;transform:translateX(-50%);width:76%;height:190px}
+.castle-main{position:absolute;left:19%;right:19%;bottom:0;height:145px;background:repeating-linear-gradient(0deg,#87745d 0 18px,#75634f 18px 36px);border:5px solid #3c3027;box-shadow:inset 0 0 0 4px #b49a72}
+.castle-main:before{content:"";position:absolute;left:0;right:0;top:-22px;height:23px;background:repeating-linear-gradient(90deg,#a58b67 0 24px,#6f5a43 24px 42px);border-bottom:4px solid #3c3027}
+.castle-tower{position:absolute;bottom:0;width:25%;height:178px;background:repeating-linear-gradient(0deg,#a18a69 0 17px,#806b51 17px 34px);border:5px solid #3c3027;box-shadow:inset 0 0 0 4px #c2a77a}
+.castle-tower:before{content:"";position:absolute;top:-30px;left:-7px;right:-7px;height:30px;background:repeating-linear-gradient(90deg,#b59a70 0 18px,#6d563f 18px 31px);border:4px solid #3c3027}
+.castle-tower.left{left:5%}.castle-tower.right{right:5%;height:160px}
+.castle-gate{position:absolute;bottom:0;left:42%;width:16%;height:70px;background:#3a2117;border:5px solid #493222;border-bottom:0;border-radius:45% 45% 0 0}
+.castle-window{position:absolute;bottom:75px;left:32%;width:13px;height:24px;background:#f4c96d;box-shadow:0 0 12px #f4c96d}
+.castle-window.two{left:auto;right:32%}
+.flagpole{position:absolute;z-index:4;bottom:205px;left:17%;height:72px;width:5px;background:#c4a36a}
+.flagpole:after{content:"";position:absolute;left:5px;top:5px;width:39px;height:25px;background:#9c3430;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%)}
+.flagpole.right{left:auto;right:17%;height:64px}
+.flagpole.right:after{background:#d3a33e}
+.torch{position:absolute;z-index:5;bottom:93px;left:28%;width:8px;height:24px;background:#8b552c;box-shadow:0 -9px 0 4px #ffbf4e,0 -9px 0 8px #ffbf4e33}
+.torch.two{left:auto;right:28%}
+.pixel-divider{background:repeating-linear-gradient(90deg,#9a754a 0 24px,#61452e 24px 48px);border-block:4px solid #38271c}
+.plan{background:linear-gradient(145deg,#3b2b20,#251b16);border-color:#80603c;box-shadow:8px 8px 0 #0008}
+.plan.featured{border-color:#e7b84f;box-shadow:8px 8px 0 #0008,0 0 28px #e7b84f24}
+.ribbon{background:#e7b84f;border-color:#ffe3a0;color:#352313}
+.plan h3{color:#ffe7b5}
+.price{color:#f0c66d}
+.period,.plan-foot{color:#c8b79e}
+.plan-desc{color:#dfcfb6}
+.includes{border-color:#80603c;color:#f0e4ce}
+.includes li:before{color:#e7b84f}
+.plan .btn.disabled{background:#5e5144;color:#e0d0b7;box-shadow:inset -4px -4px 0 #3e332b,inset 4px 4px 0 #897764,4px 4px 0 #0006}
+.billing-note{background:#30231a;border-color:#80603c;color:#e3d2b8}
+.billing-note strong{color:#ffe3a0}
+.step,.benefit,.faq{background:#2b211a;border-color:#705235}
+.step-num{color:#e7b84f}.step h3{color:#ffe7b5}
+.step p,.benefit p,details p{color:#c8b79e}
+.benefit b,summary{color:#ffe3a0}
+.info-strip{background:#3a2b1e;color:#f0dfc3;border-left-color:#e7b84f}
+.final-cta{background:linear-gradient(135deg,#4b3523,#241a14);border-color:#a47a48;box-shadow:8px 8px 0 #0008}
+.final-cta p{color:#d2c1a6}
+footer{border-top-color:#76502f;background:#100c0a;color:#c8b79e}
+.footer-brand{color:#ffe3a0}
+.footer-small{color:#a99578}
+@media(max-width:850px){.scene{height:320px}}
+@media(max-width:560px){.scene{height:270px}.castle{width:90%;height:155px;bottom:53px}.castle-main{height:118px}.castle-tower{height:145px}.castle-tower.right{height:130px}.castle-tower:before{top:-25px;height:25px}.flagpole{bottom:168px}.flagpole.right{height:58px}.torch{bottom:77px}}
+</style>\n</head>
 <body>
 <header class="topbar">
   <div class="wrap nav">
@@ -115,8 +183,10 @@ footer p{margin:8px 0;font-size:19px}
       <div class="hero-actions"><a class="btn" href="#planos">◆ ESCOLHER MEU PLANO</a><a class="btn secondary" href="#como-funciona">COMO FUNCIONA?</a></div>
       <div class="hero-note">✦ Três opções para diferentes estilos de jornada.</div>
     </div>
-    <div class="scene" role="img" aria-label="Paisagem em estilo pixel art com montanhas, árvores, sol e blocos">
-      <div class="sun"></div><div class="cloud"></div><div class="mountain one"></div><div class="mountain two"></div><div class="tree t1"></div><div class="tree t2"></div><div class="path"></div><div class="block-cube"></div><div class="ground"></div><div class="scene-label">▶ NOVA AVENTURA AGUARDA</div>
+    <div class="scene" role="img" aria-label="Castelo medieval em pixel art, com muralhas de pedra, torres, bandeiras e tochas">
+      <div class="sun"></div><div class="cloud"></div><div class="mountain one"></div><div class="mountain two"></div>
+      <div class="castle"><div class="castle-main"></div><div class="castle-tower left"></div><div class="castle-tower right"></div><div class="castle-gate"></div><div class="castle-window"></div><div class="castle-window two"></div></div>
+      <div class="flagpole"></div><div class="flagpole right"></div><div class="torch"></div><div class="torch two"></div><div class="scene-label">✦ REINO THE WORLD SMP ✦</div>
     </div>
   </section>
   <div class="pixel-divider"></div>
