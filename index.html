@@ -309,35 +309,40 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       <div class="auth-kicker">✦ Reino The World SMP ✦</div>
       <div id="authLogin">
         <h1 class="pixel">ENTRE NO REINO</h1>
-        <p>Antes de visitar nossa loja, conecte sua conta. Escolha um dos provedores oficiais para entrar com segurança.</p>
+        <p>Entre com sua conta Google para acessar a loja oficial do The World SMP.</p>
         <div class="auth-actions">
-          <button class="auth-provider" id="microsoftLogin">ENTRAR COM MICROSOFT</button>
-          <button class="auth-provider ely" id="elybyLogin">ENTRAR COM ELY.BY</button>
+          <button class="auth-provider" id="googleLogin">ENTRAR COM GOOGLE</button>
         </div>
         <p class="auth-error" id="authError" role="status" aria-live="polite"></p>
-        <div class="auth-warning"><strong>Importante:</strong> entrar com Microsoft confirma uma conta Microsoft, mas não comprova que ela possui Minecraft. Ely.by é uma conta separada.</div>
-        <p class="auth-foot">Sua senha é digitada somente no site oficial do provedor. Nunca pediremos sua senha aqui.</p>
+        <div class="auth-warning"><strong>Importante:</strong> depois do login, informe seu nome de jogador Minecraft. Digitar o gamertag não comprova que a conta pertence a você; a verificação será necessária antes de liberar compras.</div>
+        <p class="auth-foot">Sua senha é digitada somente no site oficial do Google. Nunca pediremos sua senha aqui.</p>
       </div>
       <div class="auth-welcome" id="authWelcome">
         <h1 class="pixel">BEM-VINDO AO REINO!</h1>
         <p id="welcomeName">Sua aventura começa agora.</p>
         <div class="auth-account" id="accountProvider"></div>
         <div class="auth-account" id="accountName"></div>
+        <form id="minecraftProfileForm" style="margin:18px 0;text-align:left">
+          <label for="minecraftGamertag" style="display:block;margin-bottom:8px">NOME DA SUA CONTA MINECRAFT</label>
+          <input id="minecraftGamertag" name="minecraftGamertag" maxlength="16" minlength="3" required autocomplete="off" placeholder="Ex.: SeuGamertag" style="box-sizing:border-box;width:100%;padding:14px;background:#211a14;color:#fff0d2;border:1px solid #a8793d;border-radius:6px;font:inherit">
+          <button class="auth-provider" type="submit" id="saveMinecraftProfile" style="margin-top:12px;width:100%">SALVAR CONTA MINECRAFT</button>
+          <p class="auth-error" id="profileError" role="status" aria-live="polite"></p>
+          <div class="auth-warning"><strong>Atenção:</strong> este nome fica associado ao seu cadastro, mas ainda não confirma a propriedade da conta Minecraft. Não haverá entrega automática de VIP até a verificação da identidade e confirmação do pagamento.</div>
+        </form>
+        <p id="profileSaved" style="display:none">Conta Minecraft cadastrada. A verificação de propriedade ainda está pendente.</p>
         <p>Explore os planos, conheça os benefícios e prepare-se para sua jornada no The World SMP.</p>
-        <button class="auth-provider auth-continue" id="continueStore">ENTRAR NA LOJA ◆</button><br>
+        <button class="auth-provider auth-continue" id="continueStore" style="display:none">ENTRAR NA LOJA ◆</button><br>
         <button class="auth-logout" id="logoutButton">Sair da conta</button>
       </div>
     </div>`;
   document.body.appendChild(gate);
 
   const error = document.getElementById('authError');
-  const login = async (provider, button) => {
-    button.disabled = true;
-    error.textContent = 'Abrindo o login seguro...';
-    window.location.href = '/auth/' + provider;
-  };
-  document.getElementById('microsoftLogin').addEventListener('click', e => login('microsoft', e.currentTarget));
-  document.getElementById('elybyLogin').addEventListener('click', e => login('elyby', e.currentTarget));
+  document.getElementById('googleLogin').addEventListener('click', e => {
+    e.currentTarget.disabled = true;
+    error.textContent = 'Abrindo o login seguro do Google...';
+    window.location.href = '/auth/google';
+  });
 
   fetch('/api/me', {credentials:'same-origin', headers:{'Accept':'application/json'}})
     .then(response => {
@@ -351,7 +356,15 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
         document.getElementById('authWelcome').style.display = 'block';
         document.getElementById('welcomeName').textContent = 'Que bom ter você aqui, ' + (data.user.name || 'aventureiro') + '!';
         document.getElementById('accountProvider').textContent = 'Conta: ' + data.user.provider;
-        document.getElementById('accountName').textContent = 'Jogador: ' + (data.user.username || data.user.name);
+        document.getElementById('accountName').textContent = 'E-mail: ' + (data.user.email || '');
+        const profileForm = document.getElementById('minecraftProfileForm');
+        const continueButton = document.getElementById('continueStore');
+        if (data.profileComplete && data.user.minecraftGamertag) {
+          document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag;
+          profileForm.style.display = 'none';
+          document.getElementById('profileSaved').style.display = 'block';
+          continueButton.style.display = 'inline-block';
+        }
       }
     })
     .catch(() => {
@@ -359,6 +372,30 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       gate.remove();
       document.body.style.overflow = '';
     });
+
+  document.getElementById('minecraftProfileForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.getElementById('saveMinecraftProfile');
+    const message = document.getElementById('profileError');
+    const minecraftGamertag = document.getElementById('minecraftGamertag').value.trim();
+    button.disabled = true;
+    message.textContent = 'Salvando seu cadastro...';
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type':'application/json','Accept':'application/json'},
+        body: JSON.stringify({minecraftGamertag})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Não foi possível salvar.');
+      document.getElementById('minecraftProfileForm').style.display = 'none';
+      document.getElementById('profileSaved').style.display = 'block';
+      document.getElementById('continueStore').style.display = 'inline-block';
+    } catch (err) {
+      message.textContent = err.message;
+      button.disabled = false;
+    }
+  });
 
   document.getElementById('continueStore').addEventListener('click', () => {
     gate.remove();
