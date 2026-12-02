@@ -333,7 +333,21 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
    <button class="account-tab" data-pane="refunds" type="button">REEMBOLSO</button>
   </div>
   <section class="account-pane active" id="pane-profile"><h3>PERFIL DO AVENTUREIRO</h3><div class="account-line" id="myAccountName">Nome: —</div><div class="account-line" id="myAccountEmail">E-mail: —</div><div class="account-line" id="myAccountGamertag">Minecraft: —</div><div class="account-line" id="myAccountVerification">Verificação: —</div><p class="account-muted">O e-mail exibido vem da conta Google autenticada. A loja nunca solicitará sua senha.</p></section>
-  <section class="account-pane" id="pane-purchases"><h3>HISTÓRICO DE COMPRAS</h3><p class="account-muted">Seu histórico aparecerá aqui quando o checkout Kiwify e a confirmação automática de pagamento estiverem conectados ao cadastro.</p><div class="account-notice">Ainda não há compras vinculadas a esta conta. Não exibimos compras sem confirmação do pagamento.</div></section>
+  <section class="account-pane" id="pane-purchases"><h3>HISTÓRICO DE COMPRAS</h3>
+   <div class="account-notice" style="border-left-color:#e0a13b;background:#382516"><strong>⚠ ATENÇÃO APÓS A COMPRA</strong><br>Se você não receber seu benefício no Minecraft, consulte o suporte imediatamente por esta área. Não faça uma nova compra antes de verificar o problema.</div>
+   <p class="account-muted">As compras confirmadas pela Kiwify aparecerão aqui com produto, valor, data, número do pedido e situação da entrega.</p>
+   <div class="account-notice">Ainda não há compras vinculadas a esta conta. O histórico real será exibido após a integração da confirmação de pagamento da Kiwify.</div>
+   <h3 style="margin-top:24px">SUPORTE DE UMA COMPRA</h3>
+   <p class="account-muted">Quando uma compra aparecer no histórico, selecione-a para abrir um chamado específico. Anexe um print da compra e, se possível, uma imagem do problema dentro do jogo.</p>
+   <form id="purchaseSupportForm">
+    <label class="account-field">ID da compra<input name="order" required placeholder="Identificação exibida no histórico"></label>
+    <label class="account-field">O que aconteceu?<textarea name="issue" rows="3" required placeholder="Ex.: comprei o VIP, mas ele não apareceu no meu perfil..."></textarea></label>
+    <label class="account-field">Print da compra<input name="purchaseProof" type="file" accept="image/*,.pdf" required></label>
+    <label class="account-field">Print do jogo (opcional)<input name="gameProof" type="file" accept="image/*"></label>
+    <button class="account-submit" type="submit">ABRIR CHAMADO DE SUPORTE</button>
+    <p class="account-muted" id="supportFormMessage" role="status">O envio será ativado quando o servidor tiver banco de dados e armazenamento privado para os anexos. A IA só poderá confirmar a entrega depois da integração com os registros do servidor Minecraft.</p>
+   </form>
+  </section>
   <section class="account-pane" id="pane-refunds"><h3>ÁREA DE REEMBOLSO</h3><p class="account-muted">Selecione a compra correspondente e envie os documentos relacionados ao motivo da solicitação.</p>
    <form id="refundRequestForm">
     <label class="account-field">Número ou identificação da compra<input name="order" required placeholder="ID do pedido / transação"></label>
@@ -476,6 +490,10 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
     document.querySelectorAll('.account-tab').forEach(t=>t.classList.toggle('active',t===tab));
     document.querySelectorAll('.account-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+tab.dataset.pane));
   }));
+  document.getElementById('purchaseSupportForm').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('supportFormMessage').textContent='Chamado ainda não enviado: a integração segura de pedidos e anexos está em configuração. Aguarde a ativação para não perder seus comprovantes.';
+  });
   document.getElementById('refundRequestForm').addEventListener('submit', e => {
     e.preventDefault();
     document.getElementById('refundFormMessage').textContent='Ainda não foi enviado: o sistema precisa primeiro confirmar o pedido no histórico de compras e ativar o armazenamento seguro dos comprovantes. Não envie documentos por outro canal não oficial.';
