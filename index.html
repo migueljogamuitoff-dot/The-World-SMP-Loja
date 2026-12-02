@@ -253,7 +253,11 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
 :root{--spark:#ffe6a3;--enchanted:#d5ad69}
 body{position:relative}
 body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.16;background-image:radial-gradient(circle,#ffe6a3 1px,transparent 1.8px),radial-gradient(circle,#d5ad69 1px,transparent 1.8px);background-size:97px 113px,151px 137px;background-position:12px 24px,61px 77px;animation:starDrift 34s linear infinite}
-.topbar,.wrap,footer,.pixel-divider,.account-overlay,.auth-gate{position:relative;z-index:1}
+.topbar,.wrap,footer,.pixel-divider,.account-overlay{position:relative;z-index:1}
+/* Mantém o portão de autenticação fixo; a página volta a rolar após entrar */
+.auth-gate{position:fixed;inset:0;z-index:1000}
+html,body{overscroll-behavior-y:auto}
+body:not(.auth-pending){overflow-y:auto!important}
 .hero{isolation:isolate}
 .hero:before{content:"";position:absolute;z-index:-1;inset:8% -5%;pointer-events:none;background:radial-gradient(ellipse at 22% 48%,#d5ad691c,transparent 48%),radial-gradient(ellipse at 83% 52%,#8fbc6b12,transparent 42%);filter:blur(8px)}
 .hero-copy .kicker{padding:7px 12px;border:1px solid #d5ad695c;background:#3827199c;box-shadow:0 0 18px #d5ad691a}
@@ -530,7 +534,10 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opaci
 
   document.getElementById('continueStore').addEventListener('click', () => {
     gate.remove();
-    document.body.style.overflow = '';
+    document.body.classList.remove('auth-pending');
+    document.body.style.removeProperty('overflow');
+    document.documentElement.style.removeProperty('overflow');
+    document.body.style.overflowY = 'auto';
     window.scrollTo({top:0, behavior:'smooth'});
   });
   document.getElementById('logoutButton').addEventListener('click', async () => {
