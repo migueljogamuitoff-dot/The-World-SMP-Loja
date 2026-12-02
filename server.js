@@ -136,6 +136,7 @@ app.get('/auth/:provider/callback', authLimiter, async (req, res) => {
       });
       const result = await msal.acquireTokenByCode({
         code: req.query.code,
+        nonce: req.session.oauthNonce,
         scopes: ['openid', 'profile', 'email'],
         redirectUri: callback('microsoft')
       });
