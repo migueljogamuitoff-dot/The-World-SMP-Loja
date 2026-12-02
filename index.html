@@ -192,6 +192,31 @@ footer{border-top-color:#76502f;background:#100c0a;color:#c8b79e}
 @media(max-width:560px){.art-caption{font-size:7px;padding:9px 5px}}
 
 </style>
+
+<style>
+/* Portão de entrada e boas-vindas da loja */
+body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibility:hidden}
+.auth-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0%,#60452b 0,#211812 58%,#100c0a 100%);overflow:auto}
+.auth-gate:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(90deg,#d4b47c 1px,transparent 1px),linear-gradient(#d4b47c 1px,transparent 1px);background-size:28px 28px}
+.auth-panel{position:relative;width:min(680px,100%);padding:clamp(22px,5vw,42px);text-align:center;background:linear-gradient(145deg,#3b2b20,#211710);border:6px solid #a47a48;box-shadow:12px 12px 0 #0009,inset 0 0 0 4px #5b3c25}
+.auth-emblem{width:86px;height:86px;object-fit:cover;border:4px solid #d7ad67;box-shadow:5px 5px 0 #0008;margin-bottom:18px}
+.auth-kicker{color:#e7b84f;font-size:19px;letter-spacing:3px;text-transform:uppercase}
+.auth-panel h1{font-size:clamp(22px,5vw,35px);line-height:1.5;margin:14px 0;color:#ffe7b5;text-shadow:3px 3px 0 #593b27}
+.auth-panel p{color:#d2c1a6;font-size:24px;line-height:1.35;margin:12px 0 22px}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 16px}
+.auth-provider{min-height:58px;border:3px solid #e7c78b;background:linear-gradient(135deg,#ffe3a0,#c58b38);color:#352313;font-family:'Press Start 2P';font-size:9px;line-height:1.7;padding:12px;box-shadow:inset -4px -4px 0 #8f5e2a,4px 4px 0 #0007;cursor:pointer}
+.auth-provider.ely{background:linear-gradient(135deg,#e8dfc9,#b9a989);border-color:#f4e8c8;box-shadow:inset -4px -4px 0 #8d7958,4px 4px 0 #0007}
+.auth-provider:disabled{opacity:.55;cursor:wait}
+.auth-foot{font-size:18px!important;color:#bba789!important;margin:14px 0 0!important}
+.auth-warning{padding:12px;margin-top:18px;background:#241a13;border:2px solid #80603c;color:#e6d2b2;font-size:18px;line-height:1.35}
+.auth-error{color:#ffbd76!important;min-height:24px;font-size:20px!important}
+.auth-welcome{display:none}
+.auth-account{display:inline-block;padding:9px 13px;border:2px solid #80603c;background:#241a13;color:#ffe3a0;font-size:19px;margin:6px}
+.auth-continue{margin-top:15px}
+.auth-logout{margin-top:16px;background:transparent;border:1px solid #80603c;color:#d2c1a6;padding:9px 14px;font:18px 'VT323';cursor:pointer}
+@media(max-width:520px){.auth-actions{grid-template-columns:1fr}.auth-panel{padding:24px 18px}.auth-emblem{width:70px;height:70px}}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -271,5 +296,81 @@ footer{border-top-color:#76502f;background:#100c0a;color:#c8b79e}
 </main>
 <footer><div class="wrap"><div class="footer-brand">■ THE WORLD SMP ■</div><p>Loja oficial do servidor.</p><p class="footer-small">As compras estarão sujeitas aos termos, regras do servidor e políticas da plataforma de pagamento. Os detalhes dos benefícios, canais de suporte, termos de compra e política de reembolso devem estar disponíveis antes da ativação dos checkouts.</p><p>© <span id="year"></span> The World SMP • Todos os direitos reservados.</p></div></footer>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+
+<script>
+(() => {
+  document.body.classList.add('auth-pending');
+  const gate = document.createElement('section');
+  gate.className = 'auth-gate';
+  gate.id = 'authGate';
+  gate.innerHTML = `
+    <div class="auth-panel">
+      <img class="auth-emblem" src="assets/the-world-smp-banner-4k.jpg?v=2" alt="Brasão The World SMP">
+      <div class="auth-kicker">✦ Reino The World SMP ✦</div>
+      <div id="authLogin">
+        <h1 class="pixel">ENTRE NO REINO</h1>
+        <p>Antes de visitar nossa loja, conecte sua conta. Escolha um dos provedores oficiais para entrar com segurança.</p>
+        <div class="auth-actions">
+          <button class="auth-provider" id="microsoftLogin">ENTRAR COM MICROSOFT</button>
+          <button class="auth-provider ely" id="elybyLogin">ENTRAR COM ELY.BY</button>
+        </div>
+        <p class="auth-error" id="authError" role="status" aria-live="polite"></p>
+        <div class="auth-warning"><strong>Importante:</strong> entrar com Microsoft confirma uma conta Microsoft, mas não comprova que ela possui Minecraft. Ely.by é uma conta separada.</div>
+        <p class="auth-foot">Sua senha é digitada somente no site oficial do provedor. Nunca pediremos sua senha aqui.</p>
+      </div>
+      <div class="auth-welcome" id="authWelcome">
+        <h1 class="pixel">BEM-VINDO AO REINO!</h1>
+        <p id="welcomeName">Sua aventura começa agora.</p>
+        <div class="auth-account" id="accountProvider"></div>
+        <div class="auth-account" id="accountName"></div>
+        <p>Explore os planos, conheça os benefícios e prepare-se para sua jornada no The World SMP.</p>
+        <button class="auth-provider auth-continue" id="continueStore">ENTRAR NA LOJA ◆</button><br>
+        <button class="auth-logout" id="logoutButton">Sair da conta</button>
+      </div>
+    </div>`;
+  document.body.appendChild(gate);
+
+  const error = document.getElementById('authError');
+  const login = async (provider, button) => {
+    button.disabled = true;
+    error.textContent = 'Abrindo o login seguro...';
+    window.location.href = '/auth/' + provider;
+  };
+  document.getElementById('microsoftLogin').addEventListener('click', e => login('microsoft', e.currentTarget));
+  document.getElementById('elybyLogin').addEventListener('click', e => login('elyby', e.currentTarget));
+
+  fetch('/api/me', {credentials:'same-origin', headers:{'Accept':'application/json'}})
+    .then(response => {
+      if (!response.ok) throw new Error('Não foi possível verificar a sessão.');
+      return response.json();
+    })
+    .then(data => {
+      document.body.classList.remove('auth-pending');
+      if (data.authenticated && data.user) {
+        document.getElementById('authLogin').style.display = 'none';
+        document.getElementById('authWelcome').style.display = 'block';
+        document.getElementById('welcomeName').textContent = 'Que bom ter você aqui, ' + (data.user.name || 'aventureiro') + '!';
+        document.getElementById('accountProvider').textContent = 'Conta: ' + data.user.provider;
+        document.getElementById('accountName').textContent = 'Jogador: ' + (data.user.username || data.user.name);
+      }
+    })
+    .catch(() => {
+      document.body.classList.remove('auth-pending');
+      error.textContent = 'Não foi possível conectar ao servidor de login. A loja está em modo de preparação.';
+    });
+
+  document.getElementById('continueStore').addEventListener('click', () => {
+    gate.remove();
+    document.body.style.overflow = '';
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+  document.getElementById('logoutButton').addEventListener('click', async () => {
+    await fetch('/auth/logout', {method:'POST', credentials:'same-origin'});
+    window.location.reload();
+  });
+  document.body.style.overflow = 'hidden';
+})();
+</script>
+
 </body>
 </html>
