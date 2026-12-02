@@ -223,6 +223,28 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
 .auth-continue{margin-top:15px}
 .auth-logout{margin-top:16px;background:transparent;border:1px solid #80603c;color:#d2c1a6;padding:9px 14px;font:18px 'VT323';cursor:pointer}
 @media(max-width:520px){.auth-actions{grid-template-columns:1fr}.auth-panel{padding:24px 18px}.auth-emblem{width:70px;height:70px}}
+
+/* Área Minha Conta */
+.account-launch{background:transparent;border:2px solid #a47a48;color:#ffe3a0;padding:10px 13px;font:10px 'Press Start 2P';cursor:pointer;box-shadow:3px 3px 0 #0007}
+.account-overlay{display:none;position:fixed;inset:0;z-index:900;background:#100c0af2;overflow:auto;padding:22px}
+.account-shell{width:min(900px,100%);margin:30px auto;background:linear-gradient(145deg,#3b2b20,#211710);border:5px solid #a47a48;box-shadow:10px 10px 0 #0009;padding:clamp(18px,4vw,34px)}
+.account-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:2px solid #80603c;padding-bottom:15px}
+.account-head h2{font:clamp(17px,3vw,24px) 'Press Start 2P';color:#ffe3a0;line-height:1.6;margin:0}
+.account-close{background:#4a3020;border:2px solid #a47a48;color:#ffe3a0;padding:9px 13px;font:18px 'VT323';cursor:pointer}
+.account-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
+.account-tab{background:#2a1e16;border:2px solid #80603c;color:#e7d4b6;padding:13px 6px;font:9px 'Press Start 2P';line-height:1.8;cursor:pointer}
+.account-tab.active{background:#e7b84f;color:#352313;border-color:#ffe3a0}
+.account-pane{display:none;background:#281d16;border:2px solid #705235;padding:20px}
+.account-pane.active{display:block}
+.account-pane h3{font:12px 'Press Start 2P';color:#ffe3a0;line-height:1.8;margin:0 0 16px}
+.account-line{padding:10px 0;border-bottom:1px dashed #705235;color:#e5d5bc;overflow-wrap:anywhere}
+.account-muted{color:#c8b79e;font-size:20px;line-height:1.4}
+.account-field{display:block;margin:13px 0;color:#ffe3a0;font-size:19px}
+.account-field input,.account-field textarea{display:block;width:100%;margin-top:7px;padding:12px;background:#17120f;border:2px solid #80603c;color:#f5ead5;font:20px 'VT323'}
+.account-submit{background:linear-gradient(135deg,#ffe3a0,#c58b38);border:2px solid #ffe3a0;color:#352313;padding:13px;font:9px 'Press Start 2P';line-height:1.8;cursor:pointer;width:100%;margin-top:12px}
+.account-notice{padding:12px;background:#3a2b1e;border-left:4px solid #e7b84f;color:#ead9bc;font-size:19px;line-height:1.4;margin-top:14px}
+@media(max-width:520px){.account-tabs{grid-template-columns:1fr}.account-shell{margin:8px auto}.account-tab{text-align:left}}
+
 </style>
 
 </head>
@@ -231,7 +253,7 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
   <div class="wrap nav">
     <a class="brand" href="#inicio" aria-label="The World SMP, início"><img class="brand-icon" src="assets/the-world-smp-banner-4k.jpg?v=2" alt="" aria-hidden="true"><span>THE WORLD<br>SMP</span></a>
     <nav class="navlinks" aria-label="Navegação principal"><a href="#planos">Planos</a><a href="#vantagens">Como funciona</a><a href="#duvidas">Ajuda</a></nav>
-    <a class="nav-cta" href="#planos">VER LOJA</a>
+    <button class="account-launch" id="openAccount" type="button">MINHA CONTA</button>
   </div>
 </header>
 <main id="inicio">
@@ -301,6 +323,31 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
   <section class="wrap">
     <div class="final-cta"><h2 class="pixel">PRONTO PARA ESCREVER SUA LENDA?</h2><p>Escolha a opção que combina com sua aventura no The World SMP.</p><a class="btn" href="#planos">VER OS PLANOS</a></div>
   </section>
+
+<section class="account-overlay" id="accountOverlay" aria-hidden="true">
+ <div class="account-shell">
+  <div class="account-head"><h2>✦ MINHA CONTA ✦</h2><button class="account-close" id="closeAccount" type="button">FECHAR ✕</button></div>
+  <div class="account-tabs" role="tablist">
+   <button class="account-tab active" data-pane="profile" type="button">PERFIL</button>
+   <button class="account-tab" data-pane="purchases" type="button">COMPRAS</button>
+   <button class="account-tab" data-pane="refunds" type="button">REEMBOLSO</button>
+  </div>
+  <section class="account-pane active" id="pane-profile"><h3>PERFIL DO AVENTUREIRO</h3><div class="account-line" id="myAccountName">Nome: —</div><div class="account-line" id="myAccountEmail">E-mail: —</div><div class="account-line" id="myAccountGamertag">Minecraft: —</div><div class="account-line" id="myAccountVerification">Verificação: —</div><p class="account-muted">O e-mail exibido vem da conta Google autenticada. A loja nunca solicitará sua senha.</p></section>
+  <section class="account-pane" id="pane-purchases"><h3>HISTÓRICO DE COMPRAS</h3><p class="account-muted">Seu histórico aparecerá aqui quando o checkout Kiwify e a confirmação automática de pagamento estiverem conectados ao cadastro.</p><div class="account-notice">Ainda não há compras vinculadas a esta conta. Não exibimos compras sem confirmação do pagamento.</div></section>
+  <section class="account-pane" id="pane-refunds"><h3>ÁREA DE REEMBOLSO</h3><p class="account-muted">Selecione a compra correspondente e envie os documentos relacionados ao motivo da solicitação.</p>
+   <form id="refundRequestForm">
+    <label class="account-field">Número ou identificação da compra<input name="order" required placeholder="ID do pedido / transação"></label>
+    <label class="account-field">Motivo da solicitação<textarea name="reason" rows="3" required placeholder="Explique o que aconteceu..."></textarea></label>
+    <label class="account-field">Print/comprovante da compra<input name="receipt" type="file" accept="image/*,.pdf" required></label>
+    <label class="account-field">Imagem adicional (opcional)<input name="evidence" type="file" accept="image/*"></label>
+    <div class="account-notice">A solicitação será conferida com o registro do pagamento e os dados da conta. O envio de provas ajuda a investigar problemas de cobrança ou entrega. O direito legal de arrependimento dentro de 7 dias não pode ser condicionado à apresentação de imagens.</div>
+    <button class="account-submit" type="submit">ENVIAR SOLICITAÇÃO</button>
+    <p class="account-muted" id="refundFormMessage" role="status">O envio ficará disponível quando o histórico de compras e o armazenamento seguro de comprovantes forem ativados.</p>
+   </form>
+  </section>
+ </div>
+</section>
+
 </main>
 <footer><div class="wrap"><div class="footer-brand">■ THE WORLD SMP ■</div><p>Loja oficial do servidor.</p><p class="footer-small">As compras estarão sujeitas aos termos, regras do servidor e políticas da plataforma de pagamento. Os detalhes dos benefícios, canais de suporte, termos de compra e política de reembolso devem estar disponíveis antes da ativação dos checkouts.</p><p>© <span id="year"></span> The World SMP • Todos os direitos reservados.</p></div></footer>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
@@ -416,6 +463,22 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       message.textContent = err.message;
       button.disabled = false;
     }
+  });
+
+
+  const accountOverlay = document.getElementById('accountOverlay');
+  const showAccount = () => { accountOverlay.style.display='block'; accountOverlay.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; };
+  const hideAccount = () => { accountOverlay.style.display='none'; accountOverlay.setAttribute('aria-hidden','true'); document.body.style.overflow=''; };
+  document.getElementById('openAccount').addEventListener('click', showAccount);
+  document.getElementById('closeAccount').addEventListener('click', hideAccount);
+  accountOverlay.addEventListener('click', e => { if(e.target===accountOverlay) hideAccount(); });
+  document.querySelectorAll('.account-tab').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('.account-tab').forEach(t=>t.classList.toggle('active',t===tab));
+    document.querySelectorAll('.account-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+tab.dataset.pane));
+  }));
+  document.getElementById('refundRequestForm').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('refundFormMessage').textContent='Ainda não foi enviado: o sistema precisa primeiro confirmar o pedido no histórico de compras e ativar o armazenamento seguro dos comprovantes. Não envie documentos por outro canal não oficial.';
   });
 
   document.getElementById('continueStore').addEventListener('click', () => {
