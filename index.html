@@ -247,6 +247,42 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
 
 </style>
 
+
+<style id="minecraft-decorative-effects">
+/* Efeitos decorativos: partículas, brilho de encantamento e profundidade medieval */
+:root{--spark:#ffe6a3;--enchanted:#d5ad69}
+body{position:relative}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.16;background-image:radial-gradient(circle,#ffe6a3 1px,transparent 1.8px),radial-gradient(circle,#d5ad69 1px,transparent 1.8px);background-size:97px 113px,151px 137px;background-position:12px 24px,61px 77px;animation:starDrift 34s linear infinite}
+.topbar,.wrap,footer,.pixel-divider,.account-overlay,.auth-gate{position:relative;z-index:1}
+.hero{isolation:isolate}
+.hero:before{content:"";position:absolute;z-index:-1;inset:8% -5%;pointer-events:none;background:radial-gradient(ellipse at 22% 48%,#d5ad691c,transparent 48%),radial-gradient(ellipse at 83% 52%,#8fbc6b12,transparent 42%);filter:blur(8px)}
+.hero-copy .kicker{padding:7px 12px;border:1px solid #d5ad695c;background:#3827199c;box-shadow:0 0 18px #d5ad691a}
+.shop-scene,.scene{animation:sceneGlow 6s ease-in-out infinite alternate}
+.shop-scene:before{animation:shimmer 9s linear infinite}
+.shop-sign{animation:signGlow 3.6s ease-in-out infinite alternate}
+.loot span{animation:lootFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 9px currentColor)}
+.loot-diamond span{animation-delay:.5s}.loot-gold span{animation-delay:1s}
+.pixel-chest{animation:chestGlow 3.8s ease-in-out infinite alternate}
+.plan,.step,.benefit,.faq,.final-cta{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.plan:hover{transform:translateY(-7px);border-color:#e7b84f;box-shadow:8px 12px 0 #0008,0 0 25px #e7b84f25}
+.plan.featured:hover{transform:translateY(-14px)}
+.step:hover,.benefit:hover{transform:translateY(-4px);border-color:#d5ad69;box-shadow:7px 9px 0 #0007,0 0 18px #d5ad691b}
+.benefit-icon{filter:drop-shadow(0 0 7px #e7b84f55);transition:transform .2s ease}
+.benefit:hover .benefit-icon{transform:translateY(-3px) rotate(-7deg)}
+.pixel-divider{position:relative;overflow:hidden}
+.pixel-divider:after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:24%;background:linear-gradient(90deg,transparent,#ffe3a077,transparent);transform:skewX(-22deg);animation:dividerShine 7s ease-in-out infinite}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #fff0bd;outline-offset:4px}
+@keyframes starDrift{from{background-position:12px 24px,61px 77px}to{background-position:109px 137px,212px 214px}}
+@keyframes sceneGlow{from{box-shadow:9px 9px 0 #0009,inset 0 0 0 5px #38271c,0 0 12px #d5ad6910}to{box-shadow:9px 9px 0 #0009,inset 0 0 0 5px #38271c,0 0 25px #d5ad692b}}
+@keyframes shimmer{0%,65%{opacity:.35}80%,100%{opacity:.9}}
+@keyframes signGlow{from{filter:drop-shadow(0 0 2px #e7b84f22)}to{filter:drop-shadow(0 0 12px #e7b84f77)}}
+@keyframes lootFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes chestGlow{from{filter:drop-shadow(0 0 2px #e7b84f22)}to{filter:drop-shadow(0 0 14px #e7b84f77)}}
+@keyframes dividerShine{0%,65%{left:-35%}100%{left:125%}}
+@media(max-width:560px){.plan:hover,.step:hover,.benefit:hover{transform:none}.plan.featured:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){body:after,.shop-scene,.scene,.shop-scene:before,.shop-sign,.loot span,.pixel-chest,.pixel-divider:after{animation:none!important}.plan,.step,.benefit,.faq,.final-cta{transition:none!important}}
+</style>
+
 </head>
 <body>
 <header class="topbar">
