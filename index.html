@@ -373,6 +373,11 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
         document.getElementById('accountProvider').textContent = 'Conta: ' + data.user.provider;
         document.getElementById('accountName').textContent = data.user.email ? 'E-mail: ' + data.user.email : (data.user.uuid ? 'UUID: ' + data.user.uuid : 'Conta autenticada');
         const profileForm = document.getElementById('minecraftProfileForm');
+        const profileWarning = profileForm.querySelector('.auth-warning');
+        if (data.user.provider === 'Ely.by') {
+          document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag || data.user.name || '';
+          profileWarning.textContent = 'Seu nome e UUID foram obtidos diretamente da conta autenticada pela Ely.by. Confirme o nome para associá-lo ao cadastro da loja.';
+        }
         const continueButton = document.getElementById('continueStore');
         if (data.profileComplete && data.user.minecraftGamertag) {
           document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag;
@@ -404,6 +409,7 @@ body.auth-pending>header,body.auth-pending>main,body.auth-pending>footer{visibil
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível salvar.');
       document.getElementById('minecraftProfileForm').style.display = 'none';
+      document.getElementById('profileSaved').textContent = result.user?.provider === 'Ely.by' ? 'Perfil confirmado pela Ely.by e associado ao cadastro da loja.' : 'Conta Minecraft cadastrada. A verificação de propriedade ainda está pendente.';
       document.getElementById('profileSaved').style.display = 'block';
       document.getElementById('continueStore').style.display = 'inline-block';
     } catch (err) {
