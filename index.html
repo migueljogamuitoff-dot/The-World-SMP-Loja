@@ -287,6 +287,14 @@ body:not(.auth-pending){overflow-y:auto!important}
 @media(prefers-reduced-motion:reduce){body:after,.shop-scene,.scene,.shop-scene:before,.shop-sign,.loot span,.pixel-chest,.pixel-divider:after{animation:none!important}.plan,.step,.benefit,.faq,.final-cta{transition:none!important}}
 </style>
 
+<style id="force-page-scroll">
+/* Rolagem vertical livre da loja em celular e computador */
+html{height:auto!important;min-height:100%;overflow-y:scroll!important;overscroll-behavior-y:auto!important}
+body{height:auto!important;min-height:100vh;overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y!important}
+body:not(.auth-pending){overflow-y:visible!important}
+main,header,footer{touch-action:pan-y}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -537,14 +545,17 @@ body:not(.auth-pending){overflow-y:auto!important}
     document.body.classList.remove('auth-pending');
     document.body.style.removeProperty('overflow');
     document.documentElement.style.removeProperty('overflow');
-    document.body.style.overflowY = 'auto';
+    document.body.style.removeProperty('overflowY');
+    document.body.style.height = 'auto';
+    document.documentElement.style.height = 'auto';
     window.scrollTo({top:0, behavior:'smooth'});
   });
   document.getElementById('logoutButton').addEventListener('click', async () => {
     await fetch('/auth/logout', {method:'POST', credentials:'same-origin'});
     window.location.reload();
   });
-  document.body.style.overflow = 'hidden';
+  // O portão fixo bloqueia visualmente a loja até o login; não trave a rolagem do documento.
+  document.body.style.removeProperty('overflow');
 })();
 </script>
 
