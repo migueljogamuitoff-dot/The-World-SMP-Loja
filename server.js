@@ -5,6 +5,7 @@ import session from 'express-session';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OAuth2Client } from 'google-auth-library';
 
@@ -20,6 +21,28 @@ const ELY_CLIENT_ID = process.env.ELY_CLIENT_ID || '';
 const ELY_CLIENT_SECRET = process.env.ELY_CLIENT_SECRET || '';
 const ELY_CALLBACK_URL = process.env.ELY_CALLBACK_URL || (APP_URL ? APP_URL + '/auth/ely/callback' : '');
 const isProduction = process.env.NODE_ENV === 'production';
+const DATA_DIR = process.env.DATA_DIR || '/data';
+const SERVER_API_TOKEN = process.env.SERVER_API_TOKEN || '';
+const KIWIFY_WEBHOOK_SECRET = process.env.KIWIFY_WEBHOOK_SECRET || '';
+fs.mkdirSync(DATA_DIR, { recursive: true });
+function readData(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')); }
+  catch { return fallback; }
+}
+function writeData(file, value) {
+  const target = path.join(DATA_DIR, file);
+  const temp = target + '.tmp';
+  fs.writeFileSync(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
+  fs.renameSync(temp, target);
+}
+function serverAuthorized(req) {
+  const header = req.get('authorization') || '';
+  return Boolean(SERVER_API_TOKEN) && safeEqual(header, 'Bearer ' + SERVER_API_TOKEN);
+}
+function requireServer(req, res, next) {
+  if (!serverAuthorized(req)) return res.status(401).json({ error: 'Servidor não autorizado.' });
+  next();
+}
 const google = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
 
 if (isProduction && (!APP_URL.startsWith('https://') || SESSION_SECRET.length < 32)) {
@@ -60,11 +83,111 @@ function completeLogin(req, res, user) {
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'the-world-smp-auth' }));
-app.get('/api/me', (req, res) => res.json({
+app.get('/api/me', (req, res) => {
+  const linked = req.session.user ? Object.values(readData('links.json', {})).find(x => x.userId === req.session.user.id) : null;
+  res.json({
   authenticated: Boolean(req.session.user),
   profileComplete: Boolean(req.session.user?.minecraftGamertag),
+  minecraftLinked: Boolean(linked),
+  linkedMinecraft: linked ? { uuid: linked.uuid, name: linked.name, verifiedAt: linked.verifiedAt } : null,
   user: req.session.user || null
-}));
+  });
+});
+/* PLAYER REGISTRY + OWNERSHIP VERIFICATION */
+app.post('/api/server/players', requireServer, (req, res) => {
+  const { uuid, name, firstSeen, lastSeen } = req.body || {};
+  if (typeof uuid !== 'string' || !/^[0-9a-f-]{32,36}$/i.test(uuid) || typeof name !== 'string' || !/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    return res.status(400).json({ error: 'Registro de jogador inválido.' });
+  }
+  const players = readData('players.json', {});
+  const old = players[uuid] || {};
+  players[uuid] = { uuid, name, firstSeen: Number(firstSeen) || old.firstSeen || Date.now(), lastSeen: Number(lastSeen) || Date.now() };
+  writeData('players.json', players);
+  res.json({ ok: true });
+});
+app.get('/api/minecraft/players', authLimiter, (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 16).toLowerCase();
+  if (q.length < 2) return res.json({ players: [] });
+  const players = Object.values(readData('players.json', {}))
+    .filter(p => p.name.toLowerCase().includes(q))
+    .sort((a,b) => a.name.localeCompare(b.name))
+    .slice(0, 20)
+    .map(p => ({ uuid: p.uuid, name: p.name, avatar: 'https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid) + '/64' }));
+  res.json({ players });
+});
+app.post('/api/minecraft/link/start', authLimiter, (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Entre na sua conta primeiro.' });
+  const uuid = String(req.body?.uuid || '');
+  const players = readData('players.json', {});
+  const player = players[uuid];
+  if (!player) return res.status(404).json({ error: 'Jogador não encontrado no registro do servidor.' });
+  const challenges = readData('challenges.json', {});
+  for (const [code, item] of Object.entries(challenges)) if (item.expiresAt < Date.now()) delete challenges[code];
+  let code;
+  do { code = String(crypto.randomInt(100000, 1000000)); } while (challenges[code]);
+  challenges[code] = { userId: req.session.user.id, email: req.session.user.email, uuid, name: player.name, expiresAt: Date.now() + 10 * 60 * 1000 };
+  writeData('challenges.json', challenges);
+  res.json({ ok: true, code, name: player.name, expiresInSeconds: 600, command: '/vincular ' + code });
+});
+app.get('/api/minecraft/link/status', (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Entre na sua conta primeiro.' });
+  const linked = Object.values(readData('links.json', {})).find(x => x.userId === req.session.user.id);
+  res.json({ verified: Boolean(linked), player: linked ? { uuid: linked.uuid, name: linked.name } : null });
+});
+app.post('/api/server/link/confirm', requireServer, (req, res) => {
+  const code = String(req.body?.code || '');
+  const uuid = String(req.body?.uuid || '');
+  const challenges = readData('challenges.json', {});
+  const item = challenges[code];
+  if (!item || item.expiresAt < Date.now() || item.uuid !== uuid) return res.status(400).json({ error: 'Código inválido, expirado ou de outra conta.' });
+  const links = readData('links.json', {});
+  const existing = Object.values(links).find(x => x.userId === item.userId);
+  if (existing && existing.uuid !== uuid) return res.status(409).json({ error: 'Esta conta da loja já está vinculada a outro jogador.' });
+  links[uuid] = { uuid, name: item.name, userId: item.userId, email: item.email, verifiedAt: Date.now() };
+  delete challenges[code];
+  writeData('links.json', links);
+  writeData('challenges.json', challenges);
+  res.json({ ok: true, name: item.name });
+});
+app.get('/api/server/deliveries', requireServer, (req, res) => {
+  const orders = readData('orders.json', {});
+  res.json({ deliveries: Object.values(orders).filter(o => o.deliveryStatus === 'pending').slice(0, 50) });
+});
+app.post('/api/server/deliveries/:id/ack', requireServer, (req, res) => {
+  const orders = readData('orders.json', {});
+  const order = orders[String(req.params.id)];
+  if (!order) return res.status(404).json({ error: 'Pedido não encontrado.' });
+  order.deliveryStatus = 'delivered';
+  order.deliveredAt = Date.now();
+  writeData('orders.json', orders);
+  res.json({ ok: true });
+});
+app.post('/api/webhooks/kiwify/:secret', (req, res) => {
+  if (!KIWIFY_WEBHOOK_SECRET || !safeEqual(String(req.params.secret || ''), KIWIFY_WEBHOOK_SECRET)) return res.status(401).json({ error: 'Webhook não autorizado.' });
+  const event = req.body || {};
+  const orderId = String(event.order_id || '');
+  if (!orderId) return res.status(400).json({ error: 'order_id ausente.' });
+  const orders = readData('orders.json', {});
+  if (orders[orderId]) return res.status(200).json({ ok: true, duplicate: true });
+  const status = String(event.order_status || '').toLowerCase();
+  const eventType = String(event.webhook_event_type || '').toLowerCase();
+  const productName = String(event.Product?.product_name || '').toLowerCase();
+  const email = String(event.Customer?.email || '').toLowerCase();
+  if (status === 'paid' && eventType.includes('approved') && productName.includes('vip')) {
+    const link = Object.values(readData('links.json', {})).find(x => String(x.email || '').toLowerCase() === email);
+    if (link) {
+      orders[orderId] = { id: orderId, orderRef: String(event.order_ref || ''), email, uuid: link.uuid, playerName: link.name, product: event.Product?.product_name || 'VIP', rank: 'vip', duration: '30d', deliveryStatus: 'pending', createdAt: Date.now() };
+    } else {
+      orders[orderId] = { id: orderId, email, product: event.Product?.product_name || 'VIP', deliveryStatus: 'account_unmatched', createdAt: Date.now() };
+    }
+  } else {
+    orders[orderId] = { id: orderId, email, product: event.Product?.product_name || '', event: eventType, deliveryStatus: 'not_applicable', createdAt: Date.now() };
+  }
+  writeData('orders.json', orders);
+  res.status(200).json({ ok: true });
+});
+app.get('/api/me_UNUSED', (req, res) => res.json({
+
 
 app.get('/auth/google', authLimiter, (req, res) => {
   if (!googleConfigured()) return res.status(503).send(configPage('Google'));
