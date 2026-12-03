@@ -227,6 +227,10 @@ app.get('/api/support/players', requireSupport, (req, res) => {
     .map(p => ({ uuid: p.uuid, name: p.name, lastSeen: p.lastSeen, avatar: 'https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid) + '/64' }));
   res.json({ players });
 });
+app.get('/api/support/orders', requireSupport, (_req, res) => {
+  const orders = Object.values(readData('orders.json', {})).sort((a,b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0,100);
+  res.json({ orders });
+});
 app.get('/api/support/tickets', requireSupport, (_req, res) => {
   const tickets = Object.values(readData('tickets.json', {})).sort((a,b) => b.createdAt - a.createdAt).slice(0,100);
   res.json({ tickets });
