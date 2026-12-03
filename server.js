@@ -62,6 +62,7 @@ app.use(session({
 }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
+const playerSearchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false });
 const randomToken = () => crypto.randomBytes(32).toString('hex');
 const safeEqual = (a, b) => {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -105,7 +106,7 @@ app.post('/api/server/players', requireServer, (req, res) => {
   writeData('players.json', players);
   res.json({ ok: true });
 });
-app.get('/api/minecraft/players', authLimiter, (req, res) => {
+app.get('/api/minecraft/players', playerSearchLimiter, (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 16).toLowerCase();
   if (q.length < 2) return res.json({ players: [] });
   const players = Object.values(readData('players.json', {}))
