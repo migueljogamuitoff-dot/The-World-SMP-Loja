@@ -580,7 +580,7 @@ main,header,footer{touch-action:pan-y}
       const response = await fetch('/api/me', {credentials:'same-origin'});
       const data = await response.json();
       if (!data.authenticated || !data.minecraftLinked) { alert('Entre na sua conta e confirme seu jogador Minecraft antes de comprar.'); return; }
-      window.open(checkout.href, '_blank', 'noopener,noreferrer');
+      window.location.href = checkout.href;
     } catch { alert('Não foi possível validar sua conta. Tente novamente.'); }
   }, true);
 
