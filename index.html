@@ -536,6 +536,46 @@ main,header,footer{touch-action:pan-y}
   });
 
 
+  const searchInput = document.getElementById('playerSearch');
+  const resultsBox = document.getElementById('playerResults');
+  const searchMessage = document.getElementById('playerSearchMessage');
+  const linkBox = document.getElementById('linkInstructions');
+  let searchTimer = null, linkPoll = null;
+  async function searchPlayers() {
+    const q = searchInput.value.trim(); resultsBox.replaceChildren(); linkBox.style.display='none';
+    if (q.length < 2) { searchMessage.textContent='Digite pelo menos 2 letras para pesquisar.'; return; }
+    searchMessage.textContent='Procurando jogadores registrados...';
+    try {
+      const response=await fetch('/api/minecraft/players?q='+encodeURIComponent(q),{credentials:'same-origin'});
+      const data=await response.json(); if(!response.ok) throw new Error(data.error||'Falha na pesquisa.');
+      if(!data.players.length){searchMessage.textContent='Nenhum jogador encontrado. O registro é sincronizado pelo CirilandCore.';return;}
+      searchMessage.textContent=data.players.length+' resultado(s). Escolha seu perfil:';
+      data.players.forEach(player=>{
+        const button=document.createElement('button');button.type='button';button.style.cssText='display:flex;align-items:center;gap:12px;padding:10px;background:#35271c;color:#fff0d2;border:1px solid #a8793d;text-align:left;font:inherit;cursor:pointer';
+        const img=document.createElement('img');img.src=player.avatar;img.alt='';img.width=48;img.height=48;img.style.imageRendering='pixelated';
+        const label=document.createElement('span');label.textContent=player.name;button.append(img,label);button.addEventListener('click',()=>startPlayerLink(player));resultsBox.append(button);
+      });
+    } catch(err){searchMessage.textContent=err.message;}
+  }
+  async function startPlayerLink(player) {
+    searchMessage.textContent='Gerando código seguro...';
+    try {
+      const response=await fetch('/api/minecraft/link/start',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({uuid:player.uuid})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível gerar o código.');
+      document.getElementById('linkSelected').textContent='Conta selecionada: '+data.name;
+      document.getElementById('linkCommand').textContent=data.command;
+      document.getElementById('linkStatus').textContent='Aguardando confirmação dentro do jogo...';linkBox.style.display='block';
+      if(linkPoll)clearInterval(linkPoll);
+      linkPoll=setInterval(async()=>{try{const r=await fetch('/api/minecraft/link/status',{credentials:'same-origin'});const st=await r.json();if(st.verified){clearInterval(linkPoll);linkPoll=null;document.getElementById('linkStatus').textContent='✓ Conta confirmada: '+st.player.name;document.getElementById('profileSaved').textContent='Conta Minecraft confirmada: '+st.player.name+'.';document.getElementById('continueStore').style.display='inline-block';}}catch{}},3000);
+    } catch(err){searchMessage.textContent=err.message;}
+  }
+  searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPlayers,350);});
+  searchInput.addEventListener('search',searchPlayers);
+  document.getElementById('continueStore').addEventListener('click',async event=>{
+    const response=await fetch('/api/minecraft/link/status',{credentials:'same-origin'});const data=await response.json();
+    if(!data.verified){event.preventDefault();alert('Antes de entrar na loja, confirme sua conta Minecraft com o comando exibido.');}
+  });
+
   const accountOverlay = document.getElementById('accountOverlay');
   const showAccount = () => { accountOverlay.style.display='block'; accountOverlay.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; };
   const hideAccount = () => { accountOverlay.style.display='none'; accountOverlay.setAttribute('aria-hidden','true'); document.body.style.overflow=''; };
