@@ -571,10 +571,6 @@ main,header,footer{touch-action:pan-y}
   }
   searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPlayers,350);});
   searchInput.addEventListener('search',searchPlayers);
-  document.getElementById('continueStore').addEventListener('click',async event=>{
-    const response=await fetch('/api/minecraft/link/status',{credentials:'same-origin'});const data=await response.json();
-    if(!data.verified){event.preventDefault();alert('Antes de entrar na loja, confirme sua conta Minecraft com o comando exibido.');}
-  });
 
   const accountOverlay = document.getElementById('accountOverlay');
   const showAccount = () => { accountOverlay.style.display='block'; accountOverlay.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; };
@@ -595,7 +591,12 @@ main,header,footer{touch-action:pan-y}
     document.getElementById('refundFormMessage').textContent='Ainda não foi enviado: o sistema precisa primeiro confirmar o pedido no histórico de compras e ativar o armazenamento seguro dos comprovantes. Não envie documentos por outro canal não oficial.';
   });
 
-  document.getElementById('continueStore').addEventListener('click', () => {
+  document.getElementById('continueStore').addEventListener('click', async () => {
+    try {
+      const response = await fetch('/api/minecraft/link/status', {credentials:'same-origin'});
+      const status = await response.json();
+      if (!status.verified) { alert('Antes de entrar na loja, confirme sua conta Minecraft com o comando exibido.'); return; }
+    } catch { alert('Não foi possível confirmar a vinculação. Tente novamente.'); return; }
     gate.remove();
     document.body.classList.remove('auth-pending');
     document.body.style.removeProperty('overflow');
