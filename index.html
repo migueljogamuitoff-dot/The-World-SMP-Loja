@@ -447,6 +447,17 @@ main,header,footer{touch-action:pan-y}
           <div class="auth-warning"><strong>Atenção:</strong> este nome fica associado ao seu cadastro, mas ainda não confirma a propriedade da conta Minecraft. Não haverá entrega automática de VIP até a verificação da identidade e confirmação do pagamento.</div>
         </form>
         <p id="profileSaved" style="display:none">Conta Minecraft cadastrada. A verificação de propriedade ainda está pendente.</p>
+<div id="playerPicker" style="display:none;text-align:left;margin:18px 0;padding:16px;background:#241a13;border:2px solid #80603c">
+<h2 style="font-size:18px;color:#ffe3a0">ESCOLHA SUA CONTA DO SERVIDOR</h2>
+<p style="font-size:18px">Pesquise um jogador que já entrou no The World SMP. Selecione o perfil correto para gerar seu código.</p>
+<input id="playerSearch" type="search" autocomplete="off" placeholder="Digite seu nick Minecraft..." style="box-sizing:border-box;width:100%;padding:13px;background:#17120f;color:#fff0d2;border:1px solid #a8793d;border-radius:6px;font:inherit">
+<div id="playerResults" style="display:grid;gap:8px;margin-top:12px"></div>
+<div id="linkInstructions" style="display:none;margin-top:14px;padding:14px;background:#17120f;border:1px solid #a8793d">
+<p id="linkSelected" style="font-size:18px"></p><p style="font-size:16px">Entre no servidor com essa conta e digite no chat:</p>
+<div id="linkCommand" style="font-size:25px;color:#ffe3a0;font-weight:bold;letter-spacing:2px"></div>
+<p style="font-size:15px">O código expira em 10 minutos. Não compartilhe com ninguém.</p>
+<p id="linkStatus" role="status" style="font-size:16px;color:#ffe3a0">Aguardando confirmação dentro do jogo...</p>
+</div><p id="playerSearchMessage" role="status" style="font-size:16px"></p></div>
         <p>Explore os planos, conheça os benefícios e prepare-se para sua jornada no The World SMP.</p>
         <button class="auth-provider auth-continue" id="continueStore" style="display:none">ENTRAR NA LOJA ◆</button><br>
         <button class="auth-logout" id="logoutButton">Sair da conta</button>
@@ -485,7 +496,10 @@ main,header,footer{touch-action:pan-y}
           document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag;
           profileForm.style.display = 'none';
           document.getElementById('profileSaved').style.display = 'block';
-          continueButton.style.display = 'inline-block';
+          if (data.minecraftLinked) {
+            document.getElementById('profileSaved').textContent = 'Conta Minecraft confirmada: ' + data.linkedMinecraft.name + '.';
+            continueButton.style.display = 'inline-block';
+          } else { document.getElementById('playerPicker').style.display = 'block'; }
         }
       }
     })
@@ -511,9 +525,10 @@ main,header,footer{touch-action:pan-y}
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível salvar.');
       document.getElementById('minecraftProfileForm').style.display = 'none';
-      document.getElementById('profileSaved').textContent = result.user?.provider === 'Ely.by' ? 'Perfil confirmado pela Ely.by e associado ao cadastro da loja.' : 'Conta Minecraft cadastrada. A verificação de propriedade ainda está pendente.';
+      document.getElementById('profileSaved').textContent = 'Cadastro salvo. Agora selecione sua conta na lista e confirme dentro do Minecraft.';
       document.getElementById('profileSaved').style.display = 'block';
-      document.getElementById('continueStore').style.display = 'inline-block';
+      document.getElementById('playerPicker').style.display = 'block';
+      document.getElementById('continueStore').style.display = 'none';
     } catch (err) {
       message.textContent = err.message;
       button.disabled = false;
