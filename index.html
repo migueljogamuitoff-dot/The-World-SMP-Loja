@@ -572,6 +572,18 @@ main,header,footer{touch-action:pan-y}
   searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPlayers,350);});
   searchInput.addEventListener('search',searchPlayers);
 
+  document.addEventListener('click', async event => {
+    const checkout = event.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!checkout) return;
+    event.preventDefault();
+    try {
+      const response = await fetch('/api/me', {credentials:'same-origin'});
+      const data = await response.json();
+      if (!data.authenticated || !data.minecraftLinked) { alert('Entre na sua conta e confirme seu jogador Minecraft antes de comprar.'); return; }
+      window.open(checkout.href, '_blank', 'noopener,noreferrer');
+    } catch { alert('Não foi possível validar sua conta. Tente novamente.'); }
+  }, true);
+
   const accountOverlay = document.getElementById('accountOverlay');
   const showAccount = () => { accountOverlay.style.display='block'; accountOverlay.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; };
   const hideAccount = () => { accountOverlay.style.display='none'; accountOverlay.setAttribute('aria-hidden','true'); document.body.style.overflow=''; };
