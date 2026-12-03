@@ -186,9 +186,6 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   writeData('orders.json', orders);
   res.status(200).json({ ok: true });
 });
-app.get('/api/me_UNUSED', (req, res) => res.json({
-
-
 app.get('/auth/google', authLimiter, (req, res) => {
   if (!googleConfigured()) return res.status(503).send(configPage('Google'));
   const state = randomToken();
