@@ -108,10 +108,10 @@ app.post('/api/server/players', requireServer, (req, res) => {
 });
 app.get('/api/minecraft/players', playerSearchLimiter, (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 16).toLowerCase();
-  if (q.length < 2) return res.json({ players: [] });
-  const players = Object.values(readData('players.json', {}))
-    .filter(p => p.name.toLowerCase().includes(q))
-    .sort((a,b) => a.name.localeCompare(b.name))
+  const allPlayers = Object.values(readData('players.json', {}));
+  const filtered = q ? allPlayers.filter(p => p.name.toLowerCase().includes(q)) : allPlayers;
+  const players = filtered
+    .sort((a,b) => q ? a.name.localeCompare(b.name) : Number(b.lastSeen || 0) - Number(a.lastSeen || 0))
     .slice(0, 20)
     .map(p => ({ uuid: p.uuid, name: p.name, avatar: 'https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid) + '/64' }));
   res.json({ players });
