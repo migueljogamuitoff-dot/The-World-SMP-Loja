@@ -174,7 +174,7 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   const eventType = String(event.webhook_event_type || '').toLowerCase();
   const productName = String(event.Product?.product_name || '').toLowerCase();
   const email = String(event.Customer?.email || '').toLowerCase();
-  if (status === 'paid' && eventType.includes('approved') && productName.includes('vip mensal') && !productName.includes('supervip')) {
+  if (status === 'paid' && (eventType.includes('approved') || eventType.includes('renewed')) && productName.includes('vip mensal') && !productName.includes('supervip')) {
     const link = Object.values(readData('links.json', {})).find(x => String(x.email || '').toLowerCase() === email);
     if (link) {
       orders[orderId] = { id: orderId, orderRef: String(event.order_ref || ''), email, uuid: link.uuid, playerName: link.name, product: event.Product?.product_name || 'VIP', rank: 'vip', duration: '30d', deliveryStatus: 'pending', createdAt: Date.now() };
