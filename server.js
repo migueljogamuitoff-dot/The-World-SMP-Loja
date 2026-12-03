@@ -187,7 +187,7 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   if (!orderId) return res.status(400).json({ error: 'order_id ausente.' });
   const orders = readData('orders.json', {});
   const previousOrder = orders[orderId];
-  if (previousOrder && ['pending', 'delivered'].includes(previousOrder.deliveryStatus)) return res.status(200).json({ ok: true, duplicate: true });
+  if (previousOrder && ['pending', 'delivered', 'awaiting_link'].includes(previousOrder.deliveryStatus)) return res.status(200).json({ ok: true, duplicate: true });
   const status = String(event.order_status || '').toLowerCase();
   const eventType = String(event.webhook_event_type || '').toLowerCase();
   const productName = String(event.Product?.product_name || '').toLowerCase();
@@ -247,8 +247,8 @@ app.post('/api/support/issue-code', authLimiter, requireSupport, (req, res) => {
   const player = readData('players.json', {})[uuid];
   if (!player) return res.status(404).json({ error: 'Esse UUID ainda não consta no registro do CirilandCore. Peça ao jogador para entrar no servidor.' });
   const orders = readData('orders.json', {});
-  if (orders[orderId] && orders[orderId].deliveryStatus === 'delivered')
-    return res.status(409).json({ error: 'Esse pedido já foi entregue.' });
+  if (orders[orderId] && ['pending','delivered'].includes(orders[orderId].deliveryStatus))
+    return res.status(409).json({ error: 'Esse pedido já possui entrega criada. Não emita outro código inicial.' });
   const challenges = readData('challenges.json', {});
   let code;
   do { code = String(crypto.randomInt(100000, 1000000)); } while (challenges[code]);
