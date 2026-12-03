@@ -96,7 +96,7 @@ app.get('/api/me', (req, res) => {
 /* PLAYER REGISTRY + OWNERSHIP VERIFICATION */
 app.post('/api/server/players', requireServer, (req, res) => {
   const { uuid, name, firstSeen, lastSeen } = req.body || {};
-  if (typeof uuid !== 'string' || !/^[0-9a-f-]{32,36}$/i.test(uuid) || typeof name !== 'string' || !/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+  if (typeof uuid !== 'string' || !/^[0-9a-f-]{32,36}$/i.test(uuid) || typeof name !== 'string' || !/^[A-Za-z0-9_.]{3,20}$/.test(name)) {
     return res.status(400).json({ error: 'Registro de jogador inválido.' });
   }
   const players = readData('players.json', {});
@@ -168,12 +168,13 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   const orderId = String(event.order_id || '');
   if (!orderId) return res.status(400).json({ error: 'order_id ausente.' });
   const orders = readData('orders.json', {});
-  if (orders[orderId]) return res.status(200).json({ ok: true, duplicate: true });
+  const previousOrder = orders[orderId];
+  if (previousOrder && ['pending', 'delivered'].includes(previousOrder.deliveryStatus)) return res.status(200).json({ ok: true, duplicate: true });
   const status = String(event.order_status || '').toLowerCase();
   const eventType = String(event.webhook_event_type || '').toLowerCase();
   const productName = String(event.Product?.product_name || '').toLowerCase();
   const email = String(event.Customer?.email || '').toLowerCase();
-  if (status === 'paid' && eventType.includes('approved') && productName.includes('vip')) {
+  if (status === 'paid' && eventType.includes('approved') && productName.includes('vip mensal') && !productName.includes('supervip')) {
     const link = Object.values(readData('links.json', {})).find(x => String(x.email || '').toLowerCase() === email);
     if (link) {
       orders[orderId] = { id: orderId, orderRef: String(event.order_ref || ''), email, uuid: link.uuid, playerName: link.name, product: event.Product?.product_name || 'VIP', rank: 'vip', duration: '30d', deliveryStatus: 'pending', createdAt: Date.now() };
