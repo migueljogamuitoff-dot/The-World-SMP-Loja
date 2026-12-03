@@ -499,7 +499,7 @@ main,header,footer{touch-action:pan-y}
           if (data.minecraftLinked) {
             document.getElementById('profileSaved').textContent = 'Conta Minecraft confirmada: ' + data.linkedMinecraft.name + '.';
             continueButton.style.display = 'inline-block';
-          } else { document.getElementById('playerPicker').style.display = 'block'; }
+          } else { document.getElementById('playerPicker').style.display = 'block'; searchPlayers(); }
         }
       }
     })
@@ -529,6 +529,7 @@ main,header,footer{touch-action:pan-y}
       document.getElementById('profileSaved').style.display = 'block';
       document.getElementById('playerPicker').style.display = 'block';
       document.getElementById('continueStore').style.display = 'none';
+      searchPlayers();
     } catch (err) {
       message.textContent = err.message;
       button.disabled = false;
@@ -543,16 +544,15 @@ main,header,footer{touch-action:pan-y}
   let searchTimer = null, linkPoll = null;
   async function searchPlayers() {
     const q = searchInput.value.trim(); resultsBox.replaceChildren(); linkBox.style.display='none';
-    if (q.length < 2) { searchMessage.textContent='Digite pelo menos 2 letras para pesquisar.'; return; }
-    searchMessage.textContent='Procurando jogadores registrados...';
+    searchMessage.textContent = q ? 'Procurando jogadores registrados...' : 'Carregando jogadores recentes...';
     try {
       const response=await fetch('/api/minecraft/players?q='+encodeURIComponent(q),{credentials:'same-origin'});
       const data=await response.json(); if(!response.ok) throw new Error(data.error||'Falha na pesquisa.');
       if(!data.players.length){searchMessage.textContent='Nenhum jogador encontrado. O registro é sincronizado pelo CirilandCore.';return;}
-      searchMessage.textContent=data.players.length+' resultado(s). Escolha seu perfil:';
+      searchMessage.textContent=(q ? data.players.length+' resultado(s).' : 'Jogadores que entraram recentemente:')+' Escolha seu perfil:';
       data.players.forEach(player=>{
         const button=document.createElement('button');button.type='button';button.style.cssText='display:flex;align-items:center;gap:12px;padding:10px;background:#35271c;color:#fff0d2;border:1px solid #a8793d;text-align:left;font:inherit;cursor:pointer';
-        const img=document.createElement('img');img.src=player.avatar;img.alt='';img.width=48;img.height=48;img.style.imageRendering='pixelated';
+        const img=document.createElement('img');img.src=player.avatar;img.alt='';img.width=48;img.height=48;img.style.imageRendering='pixelated';img.onerror=()=>{img.onerror=null;img.src='https://mc-heads.net/avatar/steve/64';};
         const label=document.createElement('span');label.textContent=player.name;button.append(img,label);button.addEventListener('click',()=>startPlayerLink(player));resultsBox.append(button);
       });
     } catch(err){searchMessage.textContent=err.message;}
