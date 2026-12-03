@@ -143,6 +143,7 @@ app.post('/api/server/link/confirm', requireServer, (req, res) => {
   const links = readData('links.json', {});
   const existing = Object.values(links).find(x => x.userId === item.userId);
   if (existing && existing.uuid !== uuid) return res.status(409).json({ error: 'Esta conta da loja já está vinculada a outro jogador.' });
+  if (links[uuid] && links[uuid].userId !== item.userId) return res.status(409).json({ error: 'Este jogador já está vinculado a outra conta da loja.' });
   links[uuid] = { uuid, name: item.name, userId: item.userId, email: item.email, verifiedAt: Date.now() };
   delete challenges[code];
   writeData('links.json', links);
