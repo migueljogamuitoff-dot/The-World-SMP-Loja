@@ -439,6 +439,25 @@ main,header,footer{touch-action:pan-y}
         <p id="welcomeName">Sua aventura começa agora.</p>
         <div class="auth-account" id="accountProvider"></div>
         <div class="auth-account" id="accountName"></div>
+        <section id="linkTutorial" style="display:none;margin:18px 0;text-align:left;padding:16px;background:#241a13;border:2px solid #a8793d">
+          <h2 style="font-size:20px;color:#ffe3a0">ANTES DE CONTINUAR: VINCULE SUA CONTA</h2>
+          <p>Esta etapa protege sua compra. Ela confirma que o jogador escolhido realmente é seu, evitando que o VIP seja enviado para a conta errada.</p>
+          <div id="linkTutorialScroll" tabindex="0" aria-label="Instruções de vinculação; role até o final para continuar" style="max-height:230px;overflow-y:auto;padding:12px;background:#17120f;border:1px solid #80603c;overscroll-behavior:contain">
+            <h3 style="color:#ffe3a0">1. Entre com sua conta Google</h3><p>Use a conta Google que você pretende usar na loja. Na hora de pagar pela Kiwify, informe o mesmo endereço de e-mail.</p>
+            <h3 style="color:#ffe3a0">2. Escolha seu jogador</h3><p>Depois do tutorial, pesquise seu nick na lista de jogadores que já entraram no The World SMP. Confira com atenção o nick e o avatar antes de selecionar. Não escolha a conta de outra pessoa.</p>
+            <h3 style="color:#ffe3a0">3. Gere seu código</h3><p>A loja mostrará um código temporário de seis números e o comando completo. Esse código vale por 10 minutos. Não compartilhe o código com ninguém.</p>
+            <h3 style="color:#ffe3a0">4. Confirme dentro do Minecraft</h3><p>Entre no servidor The World SMP usando exatamente o jogador que você selecionou. Abra o chat e digite o comando mostrado pela loja, neste formato:</p>
+            <p style="font-size:22px;color:#ffe3a0;font-weight:bold">/vincular SEU_CODIGO</p>
+            <p>Exemplo: se a loja mostrar o código 123456, digite <strong>/vincular 123456</strong>. Não digite as palavras “SEU_CODIGO”; substitua pelo número que apareceu para você.</p>
+            <h3 style="color:#ffe3a0">5. Aguarde a confirmação</h3><p>Volte à loja e aguarde aparecer a mensagem de conta confirmada. Só então sua conta estará vinculada e a compra poderá ser liberada.</p>
+            <h3 style="color:#ffe3a0">Importante sobre a entrega</h3><p>A vinculação identifica o jogador que receberá o benefício. O pagamento deve ser feito com o mesmo e-mail da conta Google conectada. Se o jogador estiver offline, a entrega poderá aguardar até ele entrar no servidor.</p>
+            <h3 style="color:#ffe3a0">Termos de vinculação e entrega</h3><p>Ao concordar, você confirma que selecionará somente uma conta Minecraft que controla, que manterá seu código temporário em segredo e que usará na Kiwify o mesmo e-mail da conta Google conectada à loja. Você entende que a vinculação precisa ser confirmada dentro do servidor e que a liberação do benefício depende da confirmação do pagamento. Confira o nick antes de confirmar: após a vinculação, esse será o jogador associado à compra. Em caso de erro ou não recebimento, procure o suporte da loja.</p>
+            <p style="color:#ffe3a0;font-weight:bold">Você chegou ao final das instruções. Agora marque a opção de concordância abaixo para continuar.</p>
+          </div>
+          <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0"><input id="linkTermsAgree" type="checkbox" disabled style="width:22px;height:22px;flex:0 0 auto"><span>Li e concordo com os termos de vinculação e entrega do VIP.</span></label>
+          <button id="linkTutorialContinue" class="auth-provider" type="button" disabled style="width:100%;opacity:.45">LI E CONCORDO — CONTINUAR</button>
+          <p id="linkTutorialHint" class="auth-foot">Role até o final das instruções para liberar a opção de concordância.</p>
+        </section>
         <form id="minecraftProfileForm" style="margin:18px 0;text-align:left">
           <label for="minecraftGamertag" style="display:block;margin-bottom:8px">NOME DA SUA CONTA MINECRAFT</label>
           <input id="minecraftGamertag" name="minecraftGamertag" maxlength="16" minlength="3" required autocomplete="off" placeholder="Ex.: SeuGamertag" style="box-sizing:border-box;width:100%;padding:14px;background:#211a14;color:#fff0d2;border:1px solid #a8793d;border-radius:6px;font:inherit">
@@ -492,6 +511,40 @@ main,header,footer{touch-action:pan-y}
           profileWarning.textContent = 'Seu nome e UUID foram obtidos diretamente da conta autenticada pela Ely.by. Confirme o nome para associá-lo ao cadastro da loja.';
         }
         const continueButton = document.getElementById('continueStore');
+        const tutorial = document.getElementById('linkTutorial');
+        const profileFormForTutorial = document.getElementById('minecraftProfileForm');
+        const playerPickerForTutorial = document.getElementById('playerPicker');
+        const tutorialKey = 'tws-link-tutorial-v1:' + (data.user.email || data.user.id || 'account');
+        const tutorialAccepted = localStorage.getItem(tutorialKey) === 'accepted';
+        if (!tutorialAccepted) {
+          tutorial.style.display = 'block';
+          profileFormForTutorial.style.display = 'none';
+          playerPickerForTutorial.style.display = 'none';
+          const scroller = document.getElementById('linkTutorialScroll');
+          const agree = document.getElementById('linkTermsAgree');
+          const next = document.getElementById('linkTutorialContinue');
+          const hint = document.getElementById('linkTutorialHint');
+          let reachedEnd = false;
+          const updateTutorialGate = () => {
+            reachedEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
+            agree.disabled = !reachedEnd;
+            if (reachedEnd) hint.textContent = 'Você leu todas as instruções. Marque a caixa para confirmar sua concordância.';
+            next.disabled = !(reachedEnd && agree.checked);
+            next.style.opacity = next.disabled ? '.45' : '1';
+          };
+          scroller.addEventListener('scroll', updateTutorialGate, {passive:true});
+          agree.addEventListener('change', updateTutorialGate);
+          next.addEventListener('click', () => {
+            if (!reachedEnd || !agree.checked) return;
+            localStorage.setItem(tutorialKey, 'accepted');
+            tutorial.style.display = 'none';
+            profileFormForTutorial.style.display = '';
+            if (data.profileComplete && data.user.minecraftGamertag) {
+              playerPickerForTutorial.style.display = 'block';
+            }
+          });
+          updateTutorialGate();
+        }
         if (data.profileComplete && data.user.minecraftGamertag) {
           document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag;
           profileForm.style.display = 'none';
