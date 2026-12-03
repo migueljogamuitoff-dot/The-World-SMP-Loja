@@ -24,6 +24,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const SERVER_API_TOKEN = process.env.SERVER_API_TOKEN || '';
 const KIWIFY_WEBHOOK_SECRET = process.env.KIWIFY_WEBHOOK_SECRET || '';
+const SUPPORT_ADMIN_EMAIL = (process.env.SUPPORT_ADMIN_EMAIL || 'migueljogamuitoff@gmail.com').toLowerCase();
 fs.mkdirSync(DATA_DIR, { recursive: true });
 function readData(file, fallback) {
   try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8')); }
@@ -41,6 +42,11 @@ function serverAuthorized(req) {
 }
 function requireServer(req, res, next) {
   if (!serverAuthorized(req)) return res.status(401).json({ error: 'Servidor não autorizado.' });
+  next();
+}
+function requireSupport(req, res, next) {
+  const email = String(req.session.user?.email || '').toLowerCase();
+  if (!req.session.user || email !== SUPPORT_ADMIN_EMAIL) return res.status(403).json({ error: 'Acesso restrito ao suporte autorizado.' });
   next();
 }
 const google = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
@@ -142,10 +148,20 @@ app.post('/api/server/link/confirm', requireServer, (req, res) => {
   const item = challenges[code];
   if (!item || item.expiresAt < Date.now() || item.uuid !== uuid) return res.status(400).json({ error: 'Código inválido, expirado ou de outra conta.' });
   const links = readData('links.json', {});
-  const existing = Object.values(links).find(x => x.userId === item.userId);
+  const ownerId = item.userId || ('support:' + String(item.orderId || ''));
+  const existing = Object.values(links).find(x => x.userId === item.userId && item.userId);
   if (existing && existing.uuid !== uuid) return res.status(409).json({ error: 'Esta conta da loja já está vinculada a outro jogador.' });
-  if (links[uuid] && links[uuid].userId !== item.userId) return res.status(409).json({ error: 'Este jogador já está vinculado a outra conta da loja.' });
-  links[uuid] = { uuid, name: item.name, userId: item.userId, email: item.email, verifiedAt: Date.now() };
+  if (links[uuid] && String(links[uuid].email || '').toLowerCase() !== String(item.email || '').toLowerCase())
+    return res.status(409).json({ error: 'Este jogador já está vinculado a outro comprador.' });
+  links[uuid] = { uuid, name: item.name, userId: ownerId, email: item.email, verifiedAt: Date.now() };
+  if (item.supportIssued && item.orderId) {
+    const orders = readData('orders.json', {});
+    const order = orders[item.orderId];
+    if (!order || order.deliveryStatus !== 'awaiting_link') return res.status(409).json({ error: 'Pedido não está aguardando vinculação.' });
+    order.deliveryStatus = 'pending';
+    order.linkedAt = Date.now();
+    writeData('orders.json', orders);
+  }
   delete challenges[code];
   writeData('links.json', links);
   writeData('challenges.json', challenges);
@@ -171,15 +187,15 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   if (!orderId) return res.status(400).json({ error: 'order_id ausente.' });
   const orders = readData('orders.json', {});
   const previousOrder = orders[orderId];
-  if (previousOrder && ['pending', 'delivered'].includes(previousOrder.deliveryStatus)) return res.status(200).json({ ok: true, duplicate: true });
+  if (previousOrder && ['pending', 'delivered', 'awaiting_link'].includes(previousOrder.deliveryStatus)) return res.status(200).json({ ok: true, duplicate: true });
   const status = String(event.order_status || '').toLowerCase();
   const eventType = String(event.webhook_event_type || '').toLowerCase();
   const productName = String(event.Product?.product_name || '').toLowerCase();
   const email = String(event.Customer?.email || '').toLowerCase();
-  if (status === 'paid' && (eventType.includes('approved') || eventType.includes('renewed')) && productName.includes('vip mensal') && !productName.includes('supervip')) {
+  if (status === 'paid' && (eventType.includes('approved') || eventType.includes('renewed')) && productName.includes('vip mensal')) {
     const link = Object.values(readData('links.json', {})).find(x => String(x.email || '').toLowerCase() === email);
     if (link) {
-      orders[orderId] = { id: orderId, orderRef: String(event.order_ref || ''), email, uuid: link.uuid, playerName: link.name, product: event.Product?.product_name || 'VIP', rank: 'vip', duration: '30d', deliveryStatus: 'pending', createdAt: Date.now() };
+      orders[orderId] = { id: orderId, orderRef: String(event.order_ref || ''), email, uuid: link.uuid, playerName: link.name, product: event.Product?.product_name || 'VIP', rank: productName.includes('supervip') ? 'supervip' : 'vip', duration: '30d', deliveryStatus: 'pending', createdAt: Date.now() };
     } else {
       orders[orderId] = { id: orderId, email, product: event.Product?.product_name || 'VIP', deliveryStatus: 'account_unmatched', createdAt: Date.now() };
     }
@@ -189,6 +205,63 @@ app.post('/api/webhooks/kiwify/:secret', (req, res) => {
   writeData('orders.json', orders);
   res.status(200).json({ ok: true });
 });
+
+/* SUPORTE: chamados, busca de jogadores e emissão de código após conferência manual da Kiwify */
+app.post('/api/support/tickets', authLimiter, (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Entre com Google para abrir um chamado.' });
+  const orderId = String(req.body?.orderId || '').trim().slice(0, 100);
+  const issue = String(req.body?.issue || '').trim().slice(0, 2000);
+  if (orderId.length < 4 || issue.length < 8) return res.status(400).json({ error: 'Informe o ID do pedido e explique o problema.' });
+  const tickets = readData('tickets.json', {});
+  const id = crypto.randomUUID();
+  tickets[id] = { id, orderId, issue, email: String(req.session.user.email || '').toLowerCase(), customerName: String(req.session.user.name || '').slice(0,100), status: 'open', createdAt: Date.now() };
+  writeData('tickets.json', tickets);
+  res.status(201).json({ ok: true, ticketId: id, message: 'Chamado enviado. Guarde o número do protocolo.' });
+});
+app.get('/api/support/players', requireSupport, (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 20).toLowerCase();
+  const players = Object.values(readData('players.json', {}))
+    .filter(p => !q || p.name.toLowerCase().includes(q))
+    .sort((a,b) => Number(b.lastSeen || 0) - Number(a.lastSeen || 0))
+    .slice(0, 40)
+    .map(p => ({ uuid: p.uuid, name: p.name, lastSeen: p.lastSeen, avatar: 'https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid) + '/64' }));
+  res.json({ players });
+});
+app.get('/api/support/orders', requireSupport, (_req, res) => {
+  const orders = Object.values(readData('orders.json', {})).sort((a,b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0,100);
+  res.json({ orders });
+});
+app.get('/api/support/tickets', requireSupport, (_req, res) => {
+  const tickets = Object.values(readData('tickets.json', {})).sort((a,b) => b.createdAt - a.createdAt).slice(0,100);
+  res.json({ tickets });
+});
+app.post('/api/support/issue-code', authLimiter, requireSupport, (req, res) => {
+  const orderId = String(req.body?.orderId || '').trim().slice(0,100);
+  const email = String(req.body?.buyerEmail || '').trim().toLowerCase().slice(0,200);
+  const uuid = String(req.body?.uuid || '');
+  const rank = String(req.body?.rank || 'vip').toLowerCase();
+  const verified = req.body?.paymentVerified === true;
+  if (!verified) return res.status(400).json({ error: 'Marque pagamento verificado somente depois de conferir o pedido na Kiwify.' });
+  if (orderId.length < 4 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9a-f-]{32,36}$/i.test(uuid) || !['vip','supervip'].includes(rank))
+    return res.status(400).json({ error: 'Pedido, e-mail, jogador ou plano inválido.' });
+  const player = readData('players.json', {})[uuid];
+  if (!player) return res.status(404).json({ error: 'Esse UUID ainda não consta no registro do CirilandCore. Peça ao jogador para entrar no servidor.' });
+  const orders = readData('orders.json', {});
+  if (orders[orderId] && ['pending','delivered'].includes(orders[orderId].deliveryStatus))
+    return res.status(409).json({ error: 'Esse pedido já possui entrega criada. Não emita outro código inicial.' });
+  const challenges = readData('challenges.json', {});
+  let code;
+  do { code = String(crypto.randomInt(100000, 1000000)); } while (challenges[code]);
+  challenges[code] = { supportIssued: true, email, uuid, name: player.name, orderId, rank, duration: '30d', expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+  writeData('challenges.json', challenges);
+  orders[orderId] = { id: orderId, email, uuid, playerName: player.name, product: rank === 'supervip' ? 'SuperVIP Mensal' : 'VIP Mensal', rank, duration: '30d', paymentVerified: true, deliveryStatus: 'awaiting_link', createdAt: Date.now() };
+  writeData('orders.json', orders);
+  const audit = readData('support-audit.json', []);
+  audit.push({ action: 'issue-link-code', orderId, email, uuid, playerName: player.name, rank, staff: SUPPORT_ADMIN_EMAIL, at: Date.now() });
+  writeData('support-audit.json', audit);
+  res.status(201).json({ ok: true, code, playerName: player.name, expiresInHours: 168, instruction: 'Envie o código ao comprador. Ele deve entrar no servidor com este jogador e usar /vincular ' + code });
+});
+
 app.get('/auth/google', authLimiter, (req, res) => {
   if (!googleConfigured()) return res.status(503).send(configPage('Google'));
   const state = randomToken();

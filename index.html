@@ -385,15 +385,15 @@ main,header,footer{touch-action:pan-y}
    <div class="account-notice" style="border-left-color:#e0a13b;background:#382516"><strong>⚠ ATENÇÃO APÓS A COMPRA</strong><br>Se você não receber seu benefício no Minecraft, consulte o suporte imediatamente por esta área. Não faça uma nova compra antes de verificar o problema.</div>
    <p class="account-muted">As compras confirmadas pela Kiwify aparecerão aqui com produto, valor, data, número do pedido e situação da entrega.</p>
    <div class="account-notice">Ainda não há compras vinculadas a esta conta. O histórico real será exibido após a integração da confirmação de pagamento da Kiwify.</div>
-   <h3 style="margin-top:24px">SUPORTE DE UMA COMPRA</h3>
+   <h3 style="margin-top:24px">SUPORTE DE UMA COMPRA</h3><p><a href="/support.html" target="_blank" rel="noopener">Painel interno do suporte (somente equipe autorizada)</a></p>
    <p class="account-muted">Quando uma compra aparecer no histórico, selecione-a para abrir um chamado específico. Anexe um print da compra e, se possível, uma imagem do problema dentro do jogo.</p>
    <form id="purchaseSupportForm">
     <label class="account-field">ID da compra<input name="order" required placeholder="Identificação exibida no histórico"></label>
     <label class="account-field">O que aconteceu?<textarea name="issue" rows="3" required placeholder="Ex.: comprei o VIP, mas ele não apareceu no meu perfil..."></textarea></label>
-    <label class="account-field">Print da compra<input name="purchaseProof" type="file" accept="image/*,.pdf" required></label>
-    <label class="account-field">Print do jogo (opcional)<input name="gameProof" type="file" accept="image/*"></label>
+    
+    
     <button class="account-submit" type="submit">ABRIR CHAMADO DE SUPORTE</button>
-    <p class="account-muted" id="supportFormMessage" role="status">O envio será ativado quando o servidor tiver banco de dados e armazenamento privado para os anexos. A IA só poderá confirmar a entrega depois da integração com os registros do servidor Minecraft.</p>
+    <p class="account-muted" id="supportFormMessage" role="status">Informe o ID do pedido da Kiwify e descreva o problema. O suporte conferirá o pagamento diretamente no painel da Kiwify.</p>
    </form>
   </section>
   <section class="account-pane" id="pane-refunds"><h3>ÁREA DE REEMBOLSO</h3><p class="account-muted">Selecione a compra correspondente e envie os documentos relacionados ao motivo da solicitação.</p>
@@ -431,7 +431,7 @@ main,header,footer{touch-action:pan-y}
           <button class="auth-provider" id="googleLogin">ENTRAR COM GOOGLE</button>
         </div>
         <p class="auth-error" id="authError" role="status" aria-live="polite"></p>
-        <div class="auth-warning"><strong>Importante:</strong> depois do login, informe seu nome de jogador Minecraft. Digitar o gamertag não comprova que a conta pertence a você; a verificação será necessária antes de liberar compras.</div>
+        <div class="auth-warning"><strong>Importante:</strong> entre com Google para acessar a loja. Você não precisa informar nem confirmar seu nick antes de comprar. Se o benefício não chegar, abra um chamado com o ID do pedido para o suporte verificar a compra e vincular seu jogador.</div>
         <p class="auth-foot">Sua senha é digitada somente no site oficial do Google. Nunca pediremos sua senha aqui.</p>
       </div>
       <div class="auth-welcome" id="authWelcome">
@@ -504,56 +504,13 @@ main,header,footer{touch-action:pan-y}
         document.getElementById('welcomeName').textContent = 'Que bom ter você aqui, ' + (data.user.name || 'aventureiro') + '!';
         document.getElementById('accountProvider').textContent = 'Conta: ' + data.user.provider;
         document.getElementById('accountName').textContent = data.user.email ? 'E-mail: ' + data.user.email : (data.user.uuid ? 'UUID: ' + data.user.uuid : 'Conta autenticada');
-        const profileForm = document.getElementById('minecraftProfileForm');
-        const profileWarning = profileForm.querySelector('.auth-warning');
-        if (data.user.provider === 'Ely.by') {
-          document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag || data.user.name || '';
-          profileWarning.textContent = 'Seu nome e UUID foram obtidos diretamente da conta autenticada pela Ely.by. Confirme o nome para associá-lo ao cadastro da loja.';
-        }
-        const continueButton = document.getElementById('continueStore');
-        const tutorial = document.getElementById('linkTutorial');
-        const profileFormForTutorial = document.getElementById('minecraftProfileForm');
-        const playerPickerForTutorial = document.getElementById('playerPicker');
-        const tutorialKey = 'tws-link-tutorial-v1:' + (data.user.email || data.user.id || 'account');
-        const tutorialAccepted = localStorage.getItem(tutorialKey) === 'accepted';
-        if (!tutorialAccepted) {
-          tutorial.style.display = 'block';
-          profileFormForTutorial.style.display = 'none';
-          playerPickerForTutorial.style.display = 'none';
-          const scroller = document.getElementById('linkTutorialScroll');
-          const agree = document.getElementById('linkTermsAgree');
-          const next = document.getElementById('linkTutorialContinue');
-          const hint = document.getElementById('linkTutorialHint');
-          let reachedEnd = false;
-          const updateTutorialGate = () => {
-            reachedEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
-            agree.disabled = !reachedEnd;
-            if (reachedEnd) hint.textContent = 'Você leu todas as instruções. Marque a caixa para confirmar sua concordância.';
-            next.disabled = !(reachedEnd && agree.checked);
-            next.style.opacity = next.disabled ? '.45' : '1';
-          };
-          scroller.addEventListener('scroll', updateTutorialGate, {passive:true});
-          agree.addEventListener('change', updateTutorialGate);
-          next.addEventListener('click', () => {
-            if (!reachedEnd || !agree.checked) return;
-            localStorage.setItem(tutorialKey, 'accepted');
-            tutorial.style.display = 'none';
-            profileFormForTutorial.style.display = '';
-            if (data.profileComplete && data.user.minecraftGamertag) {
-              playerPickerForTutorial.style.display = 'block';
-            }
-          });
-          updateTutorialGate();
-        }
-        if (data.profileComplete && data.user.minecraftGamertag) {
-          document.getElementById('minecraftGamertag').value = data.user.minecraftGamertag;
-          profileForm.style.display = 'none';
-          document.getElementById('profileSaved').style.display = 'block';
-          if (data.minecraftLinked) {
-            document.getElementById('profileSaved').textContent = 'Conta Minecraft confirmada: ' + data.linkedMinecraft.name + '.';
-            continueButton.style.display = 'inline-block';
-          } else { document.getElementById('playerPicker').style.display = 'block'; searchPlayers(); }
-        }
+        // A compra não depende mais de selecionar nick nem executar /vincular no site.
+        document.getElementById('linkTutorial').style.display = 'none';
+        document.getElementById('minecraftProfileForm').style.display = 'none';
+        document.getElementById('playerPicker').style.display = 'none';
+        document.getElementById('profileSaved').style.display = 'none';
+        document.getElementById('continueStore').style.display = 'inline-block';
+
       }
     })
     .catch(() => {
@@ -632,7 +589,7 @@ main,header,footer{touch-action:pan-y}
     try {
       const response = await fetch('/api/me', {credentials:'same-origin'});
       const data = await response.json();
-      if (!data.authenticated || !data.minecraftLinked) { alert('Entre na sua conta e confirme seu jogador Minecraft antes de comprar.'); return; }
+      if (!data.authenticated) { alert('Entre com sua conta Google antes de comprar.'); return; }
       window.location.href = checkout.href;
     } catch { alert('Não foi possível validar sua conta. Tente novamente.'); }
   }, true);
@@ -647,30 +604,40 @@ main,header,footer{touch-action:pan-y}
     document.querySelectorAll('.account-tab').forEach(t=>t.classList.toggle('active',t===tab));
     document.querySelectorAll('.account-pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+tab.dataset.pane));
   }));
-  document.getElementById('purchaseSupportForm').addEventListener('submit', e => {
+  document.getElementById('purchaseSupportForm').addEventListener('submit', async e => {
     e.preventDefault();
-    document.getElementById('supportFormMessage').textContent='Chamado ainda não enviado: a integração segura de pedidos e anexos está em configuração. Aguarde a ativação para não perder seus comprovantes.';
+    const form = e.currentTarget;
+    const message = document.getElementById('supportFormMessage');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true; message.textContent = 'Enviando chamado...';
+    try {
+      const response = await fetch('/api/support/tickets', {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({orderId:form.elements.order.value, issue:form.elements.issue.value})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Não foi possível enviar o chamado.');
+      message.textContent = 'Chamado enviado! Protocolo: ' + result.ticketId + '. O suporte verificará sua compra na Kiwify.';
+      form.reset();
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; }
   });
   document.getElementById('refundRequestForm').addEventListener('submit', e => {
     e.preventDefault();
     document.getElementById('refundFormMessage').textContent='Ainda não foi enviado: o sistema precisa primeiro confirmar o pedido no histórico de compras e ativar o armazenamento seguro dos comprovantes. Não envie documentos por outro canal não oficial.';
   });
 
-  document.getElementById('continueStore').addEventListener('click', async () => {
-    try {
-      const response = await fetch('/api/minecraft/link/status', {credentials:'same-origin'});
-      const status = await response.json();
-      if (!status.verified) { alert('Antes de entrar na loja, confirme sua conta Minecraft com o comando exibido.'); return; }
-    } catch { alert('Não foi possível confirmar a vinculação. Tente novamente.'); return; }
+  document.getElementById('continueStore').addEventListener('click', () => {
     gate.remove();
     document.body.classList.remove('auth-pending');
     document.body.style.removeProperty('overflow');
     document.documentElement.style.removeProperty('overflow');
-    document.body.style.removeProperty('overflowY');
     document.body.style.height = 'auto';
     document.documentElement.style.height = 'auto';
     window.scrollTo({top:0, behavior:'smooth'});
   });
+
   document.getElementById('logoutButton').addEventListener('click', async () => {
     await fetch('/auth/logout', {method:'POST', credentials:'same-origin'});
     window.location.reload();
